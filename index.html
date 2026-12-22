@@ -425,7 +425,7 @@ if(location.protocol==="file:")document.documentElement.classList.add("apkMode")
   <div id="rotateHint" aria-label="ෆෝන් එක පැත්තට හරවන්න">
     <div class="rotatePhone" aria-hidden="true">📱</div>
     <h2>ෆෝන් එක පැත්තට හරවන්න!</h2>
-    <p>Aliya Hui පළලට සෙල්ලම් කරනවා, එතකොට ගම වැඩියෙන් පේනවා. 🐘🌳</p>
+    <p>Aliya Hui Game එක better experience එකක් ගන්න phone එක අනිත් පැත්ත හරවන්න</p>
     <div class="credit">Made by <b>Hyper Mod</b> (Lakshitha &lt;3)</div>
   </div>
 
@@ -690,8 +690,15 @@ function resize(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   VIEW = Math.max(0.55, Math.min(1, Math.min(W/1340, H/610)));
   VW = W/VIEW; VH = H/VIEW;
-  /* portrait phone: friendly rotate hint, game paused behind it */
-  rotatePaused = (H>W && W<=600);
+  /* Portrait touch phone only: friendly rotate hint, game paused
+     behind it. PC/laptop browsers never see it — a wide desktop
+     window plays directly, and so does a desktop window resized
+     narrow (fine mouse/trackpad pointer, not a touch phone).
+     A phone asking for the desktop site still has a coarse
+     pointer, so it still gets the hint in portrait. */
+  var coarsePointer = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  var touchPhoneUA = /Android|iPhone|iPod|Windows Phone/i.test(navigator.userAgent||"") && (navigator.maxTouchPoints||0)>0;
+  rotatePaused = (H>W && W<=600 && (coarsePointer || touchPhoneUA));
   var rh=document.getElementById("rotateHint");
   if(rh) rh.classList.toggle("show",rotatePaused);
 }
