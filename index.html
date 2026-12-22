@@ -13,6 +13,23 @@
    button. On the web (http/https) the buttons stay. */
 if(location.protocol==="file:")document.documentElement.classList.add("apkMode");
 </script>
+<meta name="google-adsense-account" content="ca-pub-4105759130296556">
+<script>
+/* Google AdSense — Lakshitha's account (ca-pub-4105759130296556),
+   connected 2026-12-22 for site verification + H5 Games Ads.
+   Web only: on http/https this inserts Google's exact AdSense
+   snippet (async adsbygoogle.js, client=ca-pub-4105759130296556,
+   crossorigin=anonymous) into the head.
+   In the APK (file://) nothing is loaded — no network calls there,
+   the TEST ad placeholder stays. */
+if(location.protocol==="http:"||location.protocol==="https:"){
+  var adsenseScript=document.createElement("script");
+  adsenseScript.async=true;
+  adsenseScript.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4105759130296556";
+  adsenseScript.crossOrigin="anonymous";
+  document.head.appendChild(adsenseScript);
+}
+</script>
 <style>
   /* No text selection / copy anywhere in the game — long-press must
      never pop up Android's DEFINE/COPY/SELECT ALL menu (Lakshitha's
@@ -1672,15 +1689,16 @@ function doHide(){
    pauses during offer + ad, and the reward is granted only
    after the ad completes. Declining = no penalty.
 
-   GOOGLE ADSENSE H5 GAMES ADS: after Lakshitha's AdSense
-   account is approved for this site, replace the publisher
-   ID below with his real ca-pub-... ID (one line). Until
-   then — and in the APK (file://) / offline — a TEST ad
-   placeholder plays instead, so every flow works now and
-   no network call is made.
+   GOOGLE ADSENSE H5 GAMES ADS: Lakshitha's real publisher ID
+   connected 2026-12-22 (site aliya-hui.vercel.app added in
+   AdSense, verification snippet in <head>, web only). Until
+   Google approves the site / an ad fills — and always in the
+   APK (file://) / offline — a TEST ad placeholder plays
+   instead, so every flow works and the APK makes no network
+   call.
    ============================================================ */
 var AD_CONFIG = {
-  publisherId: "ca-pub-XXXXXXXXXXXXXXXX", /* <-- REPLACE with Lakshitha's real AdSense publisher ID after approval */
+  publisherId: "ca-pub-4105759130296556", /* Lakshitha's AdSense publisher ID */
   startAdMinGapMs: 180000,               /* START ad at most once per 3 minutes */
   testAdSeconds: 5
 };
@@ -1706,12 +1724,18 @@ function adNetworkAllowed(){
     window.adConfig({preloadAdBreaks:"on", sound:"off",
       onReady:function(){ adState.realReady=true; adLog("adsense:ready"); }});
   }catch(e){}
-  var s=document.createElement("script");
-  s.async=true; s.crossOrigin="anonymous";
-  s.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+
-        encodeURIComponent(AD_CONFIG.publisherId);
-  s.onerror=function(){ adState.realReady=false; adLog("adsense:load-error"); };
-  document.head.appendChild(s);
+  /* The <head> verification snippet already loads adsbygoogle.js
+     on the web — don't load it twice. Only inject here if that
+     snippet is somehow absent. If the script fails to load,
+     realReady stays false and the TEST ad plays instead. */
+  if(!document.querySelector('script[src*="pagead/js/adsbygoogle.js"]')){
+    var s=document.createElement("script");
+    s.async=true; s.crossOrigin="anonymous";
+    s.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+
+          encodeURIComponent(AD_CONFIG.publisherId);
+    s.onerror=function(){ adState.realReady=false; adLog("adsense:load-error"); };
+    document.head.appendChild(s);
+  }
 })();
 function cancelAds(){
   adState.gen++; adState.busy=false; adState.offerOpen=false;
@@ -1765,17 +1789,28 @@ function playAd(kind,onDone){
   if(adNetworkAllowed() && adState.realReady && typeof window.adBreak==="function"){
     try{
       if(kind==="start"){
+        var shown=false;
         window.adBreak({type:"start", name:"match_start",
-          beforeAd:function(){ pauseClips(); },
+          beforeAd:function(){ shown=true; pauseClips(); },
           afterAd:function(){},
-          adBreakDone:function(){ finish(true); }});
+          /* No real ad filled (site not approved yet / no fill):
+             TEST ad plays instead, same flow as before. */
+          adBreakDone:function(){
+            if(shown) finish(true);
+            else { adLog(kind+":no-fill-test"); showTestAd(finish); }
+          }});
       }else{
-        var viewed=false;
+        var viewed=false, dismissed=false;
         window.adBreak({type:"reward", name:kind,
           beforeReward:function(showAdFn){ pauseClips(); showAdFn(); },
-          adDismissed:function(){ finish(false); },
+          adDismissed:function(){ dismissed=true; finish(false); },
           adViewed:function(){ viewed=true; finish(true); },
-          adBreakDone:function(){ if(!viewed) finish(false); }});
+          /* No real ad available: TEST ad instead, so the reward
+             flow (oil / heart / time) still works. A real ad the
+             player dismissed early never falls back to TEST. */
+          adBreakDone:function(){
+            if(!viewed && !dismissed){ adLog(kind+":no-fill-test"); showTestAd(finish); }
+          }});
       }
       return;
     }catch(e){ adLog(kind+":real-error"); }
