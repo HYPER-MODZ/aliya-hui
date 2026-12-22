@@ -20,8 +20,9 @@ if(location.protocol==="file:")document.documentElement.classList.add("apkMode")
    Web only: on http/https this inserts Google's exact AdSense
    snippet (async adsbygoogle.js, client=ca-pub-4105759130296556,
    crossorigin=anonymous) into the head.
-   In the APK (file://) nothing is loaded — no network calls there,
-   the TEST ad placeholder stays. */
+   In the APK (file://) nothing is loaded — no network calls there.
+   Ads stay OFF (ADS_LIVE=false in the game script) until AdSense
+   approves the site; this snippet + meta stay for Google's review. */
 if(location.protocol==="http:"||location.protocol==="https:"){
   var adsenseScript=document.createElement("script");
   adsenseScript.async=true;
@@ -203,28 +204,13 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   .credit{font-size:14px;font-weight:800;color:#bcd6ff;text-shadow:0 1px 3px #000}
   .credit b{color:#ffd76a}
   .credit.small{font-size:12.5px;margin-top:10px;opacity:.95}
-  /* ---------- Ads: rewarded offer + test-ad screen ---------- */
+  /* ---------- Ads: rewarded offer (only when ADS_LIVE) ---------- */
   #adOffer{z-index:60}
   .adCard{width:min(480px,94vw)}
   #adOfferTitle{font-size:clamp(26px,6vw,38px);line-height:1.2}
   #adOfferText{font-size:18px;font-weight:800;color:#e8efff}
   .adBtns .bigBtn{background:linear-gradient(180deg,#7be495,#2e7d32);color:#fff;border-color:#c9f5d2;box-shadow:0 5px 0 #14532d;min-width:190px}
   .adBtns .ghostBtn{min-width:110px}
-  #adScreen{position:absolute;inset:0;z-index:61;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 38%,#24356e,#050a1e 76%);padding:calc(12px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) calc(14px + env(safe-area-inset-left,0px))}
-  #adScreen.hidden{display:none}
-  .adTop{display:flex;align-items:center;gap:10px}
-  .adTag{background:#ffd76a;color:#2a1500;font-weight:900;font-size:13px;letter-spacing:.08em;border-radius:999px;padding:5px 12px}
-  #adCountWrap{font-weight:900;color:#bcd6ff;font-size:16px}
-  #adClose{margin-left:auto;min-width:104px;min-height:48px;border-radius:999px;border:2.5px solid #ffffff88;background:#ffffff22;color:#fff;font-size:16px;font-weight:900;padding:8px 16px}
-  #adClose:disabled{opacity:.55}
-  #adClose:not(:disabled){background:linear-gradient(180deg,#ffb03d,#f07f13);color:#2a1500;border-color:#ffe2a8}
-  .adCenter{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
-  .adTv{font-size:clamp(64px,16vh,110px);line-height:1;filter:drop-shadow(0 10px 24px #000a)}
-  .adTestTitle{font-size:clamp(34px,8vw,54px);font-weight:900;letter-spacing:.06em;color:#ffd76a;text-shadow:0 3px 0 #9a4d00,0 6px 22px #000}
-  .adCenter p{margin:0;font-size:18px;font-weight:800;color:#e8efff;line-height:1.4}
-  .adCenter p small{color:#bcd6ff;font-size:14px}
-  #adProgress{width:min(420px,80vw);height:12px;background:#000a;border:2px solid #ffd76a88;border-radius:99px;overflow:hidden;margin-top:10px}
-  #adProgressFill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#f07f13,#ffd76a)}
   /* ---------- Loading screen (Lakshitha's artwork) ---------- */
   #loadingScreen{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 50% 32%,#1a2c66,#050a1e 74%);transition:opacity .45s}
   #loadingScreen.done{opacity:0;pointer-events:none}
@@ -548,7 +534,7 @@ if(location.protocol==="http:"||location.protocol==="https:"){
         <b>🕹️ Move:</b> left joystick (or WASD / arrows)<br>
         <b>📣 Scold:</b> BIG fear — this is how you win! Every scold shakes it, and after 2–3 scolds it walks to a different place (not every scold!): Fear under 70 it pushes INTO the village, Fear 70+ it retreats to the forest! But anger goes up, and at 100 it charges at people!<br>
         <b>🔥 Torch Wave:</b> push it back with fire! It flinches, trunk up, and steps back — wave again to herd it step by step. Only small fear, so the torch alone cannot win. If it is eating, it shuffles away still munching! Uses oil.<br>
-        <b>📺 Ad oil cans:</b> 1 oil can is free. Cans with a 📺 AD badge ask first — watch an ad, get torch oil +45. Extra heart / extra time ads can also save a match!<br>
+        <span id="adHowLine"><b>📺 Ad oil cans:</b> 1 oil can is free. Cans with a 📺 AD badge ask first — watch an ad, get torch oil +45. Extra heart / extra time ads can also save a match!</span><br>
         <b>🏚️ Protect:</b> houses are solid — nobody walks through walls! But when it is ANGRY and charges, it smashes houses and trees down. Scold it away before they fall! A destroyed house cannot hide you.<br>
         <b>🎵 Whistle:</b> wake villagers near houses, call them to you<br>
         <b>💗 Crush's house:</b> Saduni's pink heart house is LOCKED 🔒 — you can't enter, and whistle brings nobody out. But if the elephant breaks it, look for the big <b>!</b> and go inside with your torch… explore, eat in the kitchen, and find a way into her locked room! 💔<br>
@@ -610,20 +596,6 @@ if(location.protocol==="http:"||location.protocol==="https:"){
         <button class="bigBtn" id="adYesBtn">ඔව්, බලන්නම් ▶</button>
         <button class="ghostBtn" id="adNoBtn">එපා</button>
       </div>
-    </div>
-  </div>
-
-  <div id="adScreen" class="hidden" role="dialog" aria-modal="true" aria-label="දැන්වීම">
-    <div class="adTop">
-      <span class="adTag">TEST AD</span>
-      <span id="adCountWrap">⏳ <b id="adCount">5</b></span>
-      <button id="adClose" disabled>⏳ 5</button>
-    </div>
-    <div class="adCenter">
-      <div class="adTv" aria-hidden="true">📺</div>
-      <div class="adTestTitle">TEST AD</div>
-      <p>මෙතන ඇත්ත දැන්වීමක් පෙන්වයි<br><small>Real ad will play here</small></p>
-      <div id="adProgress"><div id="adProgressFill"></div></div>
     </div>
   </div>
 
@@ -808,7 +780,8 @@ var bananaTrees = [];
 var pond = {x:1135,y:878,rx:158,ry:74};
 var paddy = {x:120,y:400,w:300,h:190};
 /* Lakshitha's ad plan: 1 free oil can + 2 ad oil cans (📺 badge).
-   Walking to an ad can asks Yes/No first — never forced. */
+   Walking to an ad can asks Yes/No first — never forced.
+   While ADS_LIVE is false the 2 ad cans are not placed at all. */
 var oilSpots = [{x:680,y:620,ad:false},{x:820,y:520,ad:true},{x:380,y:300,ad:true}];
 var forestTrees = [];
 for(var i=0;i<70;i++){
@@ -876,7 +849,8 @@ function newGame(){
               walk:Math.random()*9,face:i===1?-1:1,scatter:0,shoutT:0,name:"වැඩිහිටියා",
               outT:0,fallT:0,slipT:0,bubble:null,bubbleT:0,vx:0,vy:0};
     }),
-    oils: oilSpots.map(function(o){return {x:o.x,y:o.y,taken:false,ad:!!o.ad,adArmed:true};}),
+    oils: oilSpots.filter(function(o){return ADS_LIVE||!o.ad;})
+      .map(function(o){return {x:o.x,y:o.y,taken:false,ad:!!o.ad,adArmed:true};}),
     cam:{x:560,y:540}, shake:0, warned:{dogs:false,trumpet:false,shake:false},
     drumT:0, scoldIdx:0, cd:{torch:0,scold:0,whistle:0}, rallyT:0,
     approachArmed:true, approachCd:0, crowdIdx:0, crowdCd:0,
@@ -1689,27 +1663,37 @@ function doHide(){
    pauses during offer + ad, and the reward is granted only
    after the ad completes. Declining = no penalty.
 
-   GOOGLE ADSENSE H5 GAMES ADS: Lakshitha's real publisher ID
-   connected 2026-12-22 (site aliya-hui.vercel.app added in
-   AdSense, verification snippet in <head>, web only). Until
-   Google approves the site / an ad fills — and always in the
-   APK (file://) / offline — a TEST ad placeholder plays
-   instead, so every flow works and the APK makes no network
-   call.
+   ADS ARE OFF FOR NOW (2026-12-23): Lakshitha is already
+   sharing the game publicly and does not want any test /
+   placeholder ad shown to players while AdSense reviews
+   the site. ADS_LIVE=false means START goes straight into
+   the match, the 2 ad oil cans and the extra-heart /
+   extra-time offers are hidden (free oil can and the normal
+   lose flow unchanged), and no ad overlay ever appears.
+   The AdSense snippet + meta in <head> stay for Google's
+   review. When AdSense approves, flip ADS_LIVE to true:
+   all 4 placements return with REAL ads only — there is no
+   test placeholder anymore, so if a real ad does not fill,
+   START simply proceeds and a rewarded offer grants nothing
+   and closes politely. In the APK (file://) / offline no
+   ad network call is ever made.
    ============================================================ */
+var ADS_LIVE = false; /* flip to true ONLY after AdSense approval */
 var AD_CONFIG = {
   publisherId: "ca-pub-4105759130296556", /* Lakshitha's AdSense publisher ID */
-  startAdMinGapMs: 180000,               /* START ad at most once per 3 minutes */
-  testAdSeconds: 5
+  startAdMinGapMs: 180000                /* START ad at most once per 3 minutes */
 };
 var adState = {busy:false, offerOpen:false, offerKind:null, pending:null,
-               lastStartAdAt:0, testTimer:null, testFinish:null,
-               realReady:false, gen:0, log:[]};
+               lastStartAdAt:0, realReady:false, gen:0, log:[]};
+/* While ads are off, the start-screen help describes the free
+   oil can only — no mention of ads players cannot see. */
+if(!ADS_LIVE){ var adHow=$("adHowLine");
+  if(adHow) adHow.innerHTML="<b>🛢️ Torch oil:</b> walk over the oil can to collect torch oil +45."; }
 function adLog(x){ adState.log.push(x); if(adState.log.length>40) adState.log.shift(); }
 function adBlocking(){ return adState.busy || adState.offerOpen; }
 function adsenseConfigured(){ return /^ca-pub-\d{10,}$/.test(AD_CONFIG.publisherId); }
 function adNetworkAllowed(){
-  return adsenseConfigured() && !IS_FILE &&
+  return ADS_LIVE && adsenseConfigured() && !IS_FILE &&
     (location.protocol==="http:" || location.protocol==="https:") &&
     navigator.onLine !== false;
 }
@@ -1727,7 +1711,7 @@ function adNetworkAllowed(){
   /* The <head> verification snippet already loads adsbygoogle.js
      on the web — don't load it twice. Only inject here if that
      snippet is somehow absent. If the script fails to load,
-     realReady stays false and the TEST ad plays instead. */
+     realReady stays false and playAd skips gracefully. */
   if(!document.querySelector('script[src*="pagead/js/adsbygoogle.js"]')){
     var s=document.createElement("script");
     s.async=true; s.crossOrigin="anonymous";
@@ -1739,49 +1723,21 @@ function adNetworkAllowed(){
 })();
 function cancelAds(){
   adState.gen++; adState.busy=false; adState.offerOpen=false;
-  adState.offerKind=null; adState.pending=null; adState.testFinish=null;
-  if(adState.testTimer){ clearInterval(adState.testTimer); adState.testTimer=null; }
-  $("adOffer").classList.add("hidden"); $("adScreen").classList.add("hidden");
+  adState.offerKind=null; adState.pending=null;
+  $("adOffer").classList.add("hidden");
 }
-function hideTestAd(){
-  $("adScreen").classList.add("hidden");
-  if(adState.testTimer){ clearInterval(adState.testTimer); adState.testTimer=null; }
-  adState.testFinish=null;
-}
-function showTestAd(finish){
-  var close=$("adClose"), count=$("adCount"), fill=$("adProgressFill");
-  var total=AD_CONFIG.testAdSeconds, started=Date.now();
-  adState.testFinish=finish;
-  $("adScreen").classList.remove("hidden");
-  close.disabled=true; close.textContent="⏳ "+total;
-  count.textContent=total; fill.style.width="0%";
-  if(adState.testTimer) clearInterval(adState.testTimer);
-  adState.testTimer=setInterval(function(){
-    var elapsed=(Date.now()-started)/1000;
-    var left=Math.max(0,total-elapsed);
-    count.textContent=Math.ceil(left);
-    fill.style.width=Math.min(100,elapsed/total*100)+"%";
-    if(left>0){ close.textContent="⏳ "+Math.ceil(left); }
-    else{
-      clearInterval(adState.testTimer); adState.testTimer=null;
-      close.disabled=false; close.textContent="✕ වහන්න";
-    }
-  },100);
-}
-$("adClose").addEventListener("click",function(){
-  if($("adClose").disabled) return;
-  var f=adState.testFinish; if(f) f(true); /* countdown finished = ad completed */
-});
-/* Play one ad. onDone(true) only when the ad truly completed
-   (test countdown finished + close tapped, or Google adViewed).
-   Interstitial with no fill still continues the game. */
+/* Play one REAL ad. onDone(true) only when Google reports the
+   ad truly completed (adViewed / shown interstitial). Ads off,
+   no fill, offline or not ready: onDone(false) right away —
+   START proceeds anyway, a rewarded offer grants nothing. */
 function playAd(kind,onDone){
+  if(!ADS_LIVE){ adLog(kind+":ads-off"); onDone(false); return; }
   if(adState.busy){ onDone(false); return; }
   var gen=adState.gen, finished=false;
   adState.busy=true; pauseClips(); adLog(kind+":start");
   function finish(ok){
     if(finished || gen!==adState.gen) return;
-    finished=true; adState.busy=false; hideTestAd();
+    finished=true; adState.busy=false;
     adLog(kind+(ok?":complete":":dismissed"));
     if(G && !G.paused && !rotatePaused) resumeClips();
     onDone(!!ok);
@@ -1793,11 +1749,10 @@ function playAd(kind,onDone){
         window.adBreak({type:"start", name:"match_start",
           beforeAd:function(){ shown=true; pauseClips(); },
           afterAd:function(){},
-          /* No real ad filled (site not approved yet / no fill):
-             TEST ad plays instead, same flow as before. */
+          /* No real ad filled: skip gracefully, match starts. */
           adBreakDone:function(){
             if(shown) finish(true);
-            else { adLog(kind+":no-fill-test"); showTestAd(finish); }
+            else { adLog(kind+":no-fill"); finish(false); }
           }});
       }else{
         var viewed=false, dismissed=false;
@@ -1805,20 +1760,20 @@ function playAd(kind,onDone){
           beforeReward:function(showAdFn){ pauseClips(); showAdFn(); },
           adDismissed:function(){ dismissed=true; finish(false); },
           adViewed:function(){ viewed=true; finish(true); },
-          /* No real ad available: TEST ad instead, so the reward
-             flow (oil / heart / time) still works. A real ad the
-             player dismissed early never falls back to TEST. */
+          /* No real ad available: grant nothing, close politely
+             (the offer's onNo path runs). */
           adBreakDone:function(){
-            if(!viewed && !dismissed){ adLog(kind+":no-fill-test"); showTestAd(finish); }
+            if(!viewed && !dismissed){ adLog(kind+":no-fill"); finish(false); }
           }});
       }
       return;
     }catch(e){ adLog(kind+":real-error"); }
   }
-  showTestAd(finish); /* placeholder / APK / offline / not ready */
+  finish(false); /* APK / offline / AdSense not ready: skip, no placeholder */
 }
 /* Sinhala Yes/No rewarded offer. Game stays paused while open. */
 function showAdOffer(kind,title,text,onYes,onNo){
+  if(!ADS_LIVE){ if(onNo) onNo(); return; } /* ads off: never ask */
   if(adBlocking()){ if(onNo) onNo(); return; }
   adState.offerOpen=true; adState.offerKind=kind;
   adState.pending={kind:kind,onYes:onYes,onNo:onNo};
@@ -1848,7 +1803,8 @@ $("adNoBtn").addEventListener("click",function(){
 /* START button: interstitial first (frequency-capped), then match. */
 function requestStartGame(){
   if(adBlocking()) return;
-  audio(); /* unlock sound inside the tap, before the ad */
+  audio(); /* unlock sound inside the tap, before any ad */
+  if(!ADS_LIVE){ startGame(); return; } /* ads off: straight into the match */
   var now=Date.now();
   if(now-adState.lastStartAdAt>=AD_CONFIG.startAdMinGapMs){
     adState.lastStartAdAt=now;
@@ -2094,7 +2050,7 @@ function caught(){
   e.state="calm"; e.stateT=0; sndTrumpet(true);
   if(G.hearts<=0){
     var caughtReason="තුන් පාරක් අහු වුණා! වටේම කරකැවිලි තරු… ⭐ අද රෑ අලියා ගමේ ඉන්නවා. ආයෙත් උත්සාහ කරන්න, වීරයා!";
-    if(!G.adHeartUsed) offerHeartAd(caughtReason); /* ad: +1 heart, once per match */
+    if(ADS_LIVE&&!G.adHeartUsed) offerHeartAd(caughtReason); /* ad: +1 heart, once per match */
     else endGame(false,caughtReason);
   }
   else banner("💫 අහු වුණා! කරකැවිලි තරු! ❤️ x"+G.hearts,"#ff6b5e");
@@ -2187,7 +2143,7 @@ function update(dt){
     if(G.timeLeft<=0){
       G.timeLeft=0;
       var timeReason="වෙලාව ඉවරයි, අලියා තාම ගමේ! 🌙 රෑ පුරා කෙසෙල් කනවා. ආයෙත් උත්සාහ කරන්න!";
-      if(!G.adTimeUsed){ offerTimeAd(timeReason); return; } /* ad: +30s, once per match; paused while asking */
+      if(ADS_LIVE&&!G.adTimeUsed){ offerTimeAd(timeReason); return; } /* ad: +30s, once per match; paused while asking */
       endGame(false,timeReason);
     }
   }
@@ -2239,11 +2195,13 @@ function update(dt){
       v.awake=true; sndWake(); banner("👋 "+v.name+" ඇහැරුණා! ("+awakeCount()+"/6)","#8be9ff"); updateObjective();
     }
   });
-  /* oil pickups: 1 free can collects on touch; ad cans ask Yes/No */
+  /* oil pickups: free can collects on touch; ad cans (ADS_LIVE
+     only) ask Yes/No first */
   G.oils.forEach(function(o){
     if(o.taken) return;
     var od=dist(p,o);
     if(o.ad){
+      if(!ADS_LIVE) return;
       if(od>95) o.adArmed=true; /* re-arm after walking away */
       else if(od<44&&!p.hidden&&o.adArmed&&!adBlocking()) offerOilAd(o);
       return;
@@ -4906,7 +4864,7 @@ function drawWorld(t,state,menu){
   /* oil cans (jerrycans) */
   var oils = menu?oilSpots.map(function(o){return{x:o.x,y:o.y,taken:false,ad:!!o.ad};}):G.oils;
   oils.forEach(function(o){
-    if(o.taken||!inView(o.x,o.y,80,cam)) return;
+    if(o.taken||(o.ad&&!ADS_LIVE)||!inView(o.x,o.y,80,cam)) return;
     var bobY=Math.sin(t*3+o.x)*4;
     drawGlow(o.x,o.y-6+bobY,34,34,0.4);
     ctx.fillStyle="rgba(0,0,0,0.45)"; ellipse(o.x,o.y+17,17,6); ctx.fill();
@@ -7168,14 +7126,12 @@ window.__aliya={
     rotateHintShown:document.getElementById("rotateHint").classList.contains("show"),
     adBusy:adState.busy,adOfferShown:!document.getElementById("adOffer").classList.contains("hidden"),
     adOfferKind:adState.offerKind,adOfferTitle:document.getElementById("adOfferTitle").textContent,
-    adScreenShown:!document.getElementById("adScreen").classList.contains("hidden"),
-    adCloseDisabled:document.getElementById("adClose").disabled,
-    adCount:document.getElementById("adCount").textContent,adLog:adState.log.slice(),
+    adsLive:ADS_LIVE,adLog:adState.log.slice(),
     loadingShown:document.getElementById("loadingScreen").style.display!=="none"}; },
   state:function(){ return G?{phase:G.phase,timeLeft:G.timeLeft,fear:G.fear,anger:G.anger,
     damage:G.damage,hearts:G.hearts,over:G.over,won:G.won,awake:awakeCount(),
     torchLit:G.player.torchLit,oil:Math.round(G.player.oil),hidden:G.player.hidden,eleState:G.elephant.state,
-    ads:{heartUsed:G.adHeartUsed,timeUsed:G.adTimeUsed,busy:adState.busy,offerKind:adState.offerKind,
+    ads:{live:ADS_LIVE,heartUsed:G.adHeartUsed,timeUsed:G.adTimeUsed,busy:adState.busy,offerKind:adState.offerKind,
       oils:G.oils.map(function(o){return {x:o.x,y:o.y,ad:!!o.ad,taken:o.taken};})},
     eleX:Math.round(G.elephant.x),eleY:Math.round(G.elephant.y),playerX:Math.round(G.player.x),playerY:Math.round(G.player.y),
     eleMood:eleMood(G.elephant),eating:G.elephant.eating,bananaHeld:G.elephant.bananaHeld,
