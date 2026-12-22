@@ -186,6 +186,28 @@ if(location.protocol==="file:")document.documentElement.classList.add("apkMode")
   .credit{font-size:14px;font-weight:800;color:#bcd6ff;text-shadow:0 1px 3px #000}
   .credit b{color:#ffd76a}
   .credit.small{font-size:12.5px;margin-top:10px;opacity:.95}
+  /* ---------- Ads: rewarded offer + test-ad screen ---------- */
+  #adOffer{z-index:60}
+  .adCard{width:min(480px,94vw)}
+  #adOfferTitle{font-size:clamp(26px,6vw,38px);line-height:1.2}
+  #adOfferText{font-size:18px;font-weight:800;color:#e8efff}
+  .adBtns .bigBtn{background:linear-gradient(180deg,#7be495,#2e7d32);color:#fff;border-color:#c9f5d2;box-shadow:0 5px 0 #14532d;min-width:190px}
+  .adBtns .ghostBtn{min-width:110px}
+  #adScreen{position:absolute;inset:0;z-index:61;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 38%,#24356e,#050a1e 76%);padding:calc(12px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) calc(14px + env(safe-area-inset-left,0px))}
+  #adScreen.hidden{display:none}
+  .adTop{display:flex;align-items:center;gap:10px}
+  .adTag{background:#ffd76a;color:#2a1500;font-weight:900;font-size:13px;letter-spacing:.08em;border-radius:999px;padding:5px 12px}
+  #adCountWrap{font-weight:900;color:#bcd6ff;font-size:16px}
+  #adClose{margin-left:auto;min-width:104px;min-height:48px;border-radius:999px;border:2.5px solid #ffffff88;background:#ffffff22;color:#fff;font-size:16px;font-weight:900;padding:8px 16px}
+  #adClose:disabled{opacity:.55}
+  #adClose:not(:disabled){background:linear-gradient(180deg,#ffb03d,#f07f13);color:#2a1500;border-color:#ffe2a8}
+  .adCenter{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
+  .adTv{font-size:clamp(64px,16vh,110px);line-height:1;filter:drop-shadow(0 10px 24px #000a)}
+  .adTestTitle{font-size:clamp(34px,8vw,54px);font-weight:900;letter-spacing:.06em;color:#ffd76a;text-shadow:0 3px 0 #9a4d00,0 6px 22px #000}
+  .adCenter p{margin:0;font-size:18px;font-weight:800;color:#e8efff;line-height:1.4}
+  .adCenter p small{color:#bcd6ff;font-size:14px}
+  #adProgress{width:min(420px,80vw);height:12px;background:#000a;border:2px solid #ffd76a88;border-radius:99px;overflow:hidden;margin-top:10px}
+  #adProgressFill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#f07f13,#ffd76a)}
   /* ---------- Loading screen (Lakshitha's artwork) ---------- */
   #loadingScreen{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 50% 32%,#1a2c66,#050a1e 74%);transition:opacity .45s}
   #loadingScreen.done{opacity:0;pointer-events:none}
@@ -509,6 +531,7 @@ if(location.protocol==="file:")document.documentElement.classList.add("apkMode")
         <b>🕹️ Move:</b> left joystick (or WASD / arrows)<br>
         <b>📣 Scold:</b> BIG fear — this is how you win! Every scold shakes it, and after 2–3 scolds it walks to a different place (not every scold!): Fear under 70 it pushes INTO the village, Fear 70+ it retreats to the forest! But anger goes up, and at 100 it charges at people!<br>
         <b>🔥 Torch Wave:</b> push it back with fire! It flinches, trunk up, and steps back — wave again to herd it step by step. Only small fear, so the torch alone cannot win. If it is eating, it shuffles away still munching! Uses oil.<br>
+        <b>📺 Ad oil cans:</b> 1 oil can is free. Cans with a 📺 AD badge ask first — watch an ad, get torch oil +45. Extra heart / extra time ads can also save a match!<br>
         <b>🏚️ Protect:</b> houses are solid — nobody walks through walls! But when it is ANGRY and charges, it smashes houses and trees down. Scold it away before they fall! A destroyed house cannot hide you.<br>
         <b>🎵 Whistle:</b> wake villagers near houses, call them to you<br>
         <b>💗 Crush's house:</b> Saduni's pink heart house is LOCKED 🔒 — you can't enter, and whistle brings nobody out. But if the elephant breaks it, look for the big <b>!</b> and go inside with your torch… explore, eat in the kitchen, and find a way into her locked room! 💔<br>
@@ -558,6 +581,32 @@ if(location.protocol==="file:")document.documentElement.classList.add("apkMode")
         <button class="ghostBtn" id="fsPauseBtn">⛶ සම්පූර්ණ තිරය</button>
         <button class="ghostBtn" id="quitBtn">මෙනුව</button>
       </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="adOffer" role="dialog" aria-modal="true" aria-labelledby="adOfferTitle">
+    <div class="card adCard">
+      <div class="moonRow">📺</div>
+      <h1 id="adOfferTitle">දැන්වීමක් බලන්නද?</h1>
+      <p class="story" id="adOfferText"></p>
+      <div class="rowBtns adBtns">
+        <button class="bigBtn" id="adYesBtn">ඔව්, බලන්නම් ▶</button>
+        <button class="ghostBtn" id="adNoBtn">එපා</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adScreen" class="hidden" role="dialog" aria-modal="true" aria-label="දැන්වීම">
+    <div class="adTop">
+      <span class="adTag">TEST AD</span>
+      <span id="adCountWrap">⏳ <b id="adCount">5</b></span>
+      <button id="adClose" disabled>⏳ 5</button>
+    </div>
+    <div class="adCenter">
+      <div class="adTv" aria-hidden="true">📺</div>
+      <div class="adTestTitle">TEST AD</div>
+      <p>මෙතන ඇත්ත දැන්වීමක් පෙන්වයි<br><small>Real ad will play here</small></p>
+      <div id="adProgress"><div id="adProgressFill"></div></div>
     </div>
   </div>
 
@@ -741,7 +790,9 @@ var bananaTrees = [];
 });
 var pond = {x:1135,y:878,rx:158,ry:74};
 var paddy = {x:120,y:400,w:300,h:190};
-var oilSpots = [{x:680,y:620},{x:820,y:520},{x:380,y:300}];
+/* Lakshitha's ad plan: 1 free oil can + 2 ad oil cans (📺 badge).
+   Walking to an ad can asks Yes/No first — never forced. */
+var oilSpots = [{x:680,y:620,ad:false},{x:820,y:520,ad:true},{x:380,y:300,ad:true}];
 var forestTrees = [];
 for(var i=0;i<70;i++){
   var fx = 1360 + Math.random()*300, fy = 30 + Math.random()*960;
@@ -788,7 +839,7 @@ function newGame(){
   return {
     phase:"prep", prepTotal:prep, driveTotal:drive,
     timeLeft:prep, elapsed:0, over:false, paused:false, won:false,
-    fear:0, anger:0, damage:0, hearts:3, coins:0,
+    fear:0, anger:0, damage:0, hearts:3, coins:0, adHeartUsed:false, adTimeUsed:false,
     player:{x:560,y:580,vx:0,vy:0,face:1,walk:0,torchLit:false,oil:50,stamina:100,
             hidden:null, dizzy:0, invuln:0, waveT:0, scoldT:0, bubble:null, bubbleT:0},
     elephant:{x:1560,y:GATE_Y,vx:0,vy:0,face:-1,walk:0,state:"waiting",stateT:0,
@@ -808,7 +859,7 @@ function newGame(){
               walk:Math.random()*9,face:i===1?-1:1,scatter:0,shoutT:0,name:"වැඩිහිටියා",
               outT:0,fallT:0,slipT:0,bubble:null,bubbleT:0,vx:0,vy:0};
     }),
-    oils: oilSpots.map(function(o){return {x:o.x,y:o.y,taken:false};}),
+    oils: oilSpots.map(function(o){return {x:o.x,y:o.y,taken:false,ad:!!o.ad,adArmed:true};}),
     cam:{x:560,y:540}, shake:0, warned:{dogs:false,trumpet:false,shake:false},
     drumT:0, scoldIdx:0, cd:{torch:0,scold:0,whistle:0}, rallyT:0,
     approachArmed:true, approachCd:0, crowdIdx:0, crowdCd:0,
@@ -1275,7 +1326,7 @@ window.addEventListener("keydown",function(e){
   keys[e.key.toLowerCase()]=true;
   if(cineActive()&&(e.key===" "||e.key==="Enter")){ advanceCinematic(); return; }
   if(["arrowup","arrowdown","arrowleft","arrowright"," "].indexOf(e.key.toLowerCase())>=0) e.preventDefault();
-  if(!G||G.over) return;
+  if(!G||G.over||adBlocking()) return;
   var k=e.key.toLowerCase();
   if(k===" "||k==="j") doTorch();
   if(k==="f"||k==="k") doScold();
@@ -1610,8 +1661,206 @@ function doHide(){
   tone(440,0.15,"triangle",0.1,330);
 }
 
+
+/* ============================================================
+   ADS — Lakshitha's placements (2026-12-22)
+   1) Interstitial when START is clicked (max once per 3 min)
+   2) 2 ad torch-oil cans on the map (1 free can unchanged)
+   3) Extra heart offer when hearts reach 0 (once per match)
+   4) Extra +30 seconds offer when drive time ends (once)
+   Rewarded offers are always Yes/No in Sinhala, the game
+   pauses during offer + ad, and the reward is granted only
+   after the ad completes. Declining = no penalty.
+
+   GOOGLE ADSENSE H5 GAMES ADS: after Lakshitha's AdSense
+   account is approved for this site, replace the publisher
+   ID below with his real ca-pub-... ID (one line). Until
+   then — and in the APK (file://) / offline — a TEST ad
+   placeholder plays instead, so every flow works now and
+   no network call is made.
+   ============================================================ */
+var AD_CONFIG = {
+  publisherId: "ca-pub-XXXXXXXXXXXXXXXX", /* <-- REPLACE with Lakshitha's real AdSense publisher ID after approval */
+  startAdMinGapMs: 180000,               /* START ad at most once per 3 minutes */
+  testAdSeconds: 5
+};
+var adState = {busy:false, offerOpen:false, offerKind:null, pending:null,
+               lastStartAdAt:0, testTimer:null, testFinish:null,
+               realReady:false, gen:0, log:[]};
+function adLog(x){ adState.log.push(x); if(adState.log.length>40) adState.log.shift(); }
+function adBlocking(){ return adState.busy || adState.offerOpen; }
+function adsenseConfigured(){ return /^ca-pub-\d{10,}$/.test(AD_CONFIG.publisherId); }
+function adNetworkAllowed(){
+  return adsenseConfigured() && !IS_FILE &&
+    (location.protocol==="http:" || location.protocol==="https:") &&
+    navigator.onLine !== false;
+}
+/* Load Google's Ad Placement API only when a real publisher ID
+   is set on the web. Placeholder / APK / offline: no network. */
+(function loadAdSense(){
+  if(!adNetworkAllowed()) return;
+  window.adsbygoogle = window.adsbygoogle || [];
+  window.adBreak = window.adBreak || function(o){ window.adsbygoogle.push(o); };
+  window.adConfig = window.adConfig || function(o){ window.adsbygoogle.push(o); };
+  try{
+    window.adConfig({preloadAdBreaks:"on", sound:"off",
+      onReady:function(){ adState.realReady=true; adLog("adsense:ready"); }});
+  }catch(e){}
+  var s=document.createElement("script");
+  s.async=true; s.crossOrigin="anonymous";
+  s.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+
+        encodeURIComponent(AD_CONFIG.publisherId);
+  s.onerror=function(){ adState.realReady=false; adLog("adsense:load-error"); };
+  document.head.appendChild(s);
+})();
+function cancelAds(){
+  adState.gen++; adState.busy=false; adState.offerOpen=false;
+  adState.offerKind=null; adState.pending=null; adState.testFinish=null;
+  if(adState.testTimer){ clearInterval(adState.testTimer); adState.testTimer=null; }
+  $("adOffer").classList.add("hidden"); $("adScreen").classList.add("hidden");
+}
+function hideTestAd(){
+  $("adScreen").classList.add("hidden");
+  if(adState.testTimer){ clearInterval(adState.testTimer); adState.testTimer=null; }
+  adState.testFinish=null;
+}
+function showTestAd(finish){
+  var close=$("adClose"), count=$("adCount"), fill=$("adProgressFill");
+  var total=AD_CONFIG.testAdSeconds, started=Date.now();
+  adState.testFinish=finish;
+  $("adScreen").classList.remove("hidden");
+  close.disabled=true; close.textContent="⏳ "+total;
+  count.textContent=total; fill.style.width="0%";
+  if(adState.testTimer) clearInterval(adState.testTimer);
+  adState.testTimer=setInterval(function(){
+    var elapsed=(Date.now()-started)/1000;
+    var left=Math.max(0,total-elapsed);
+    count.textContent=Math.ceil(left);
+    fill.style.width=Math.min(100,elapsed/total*100)+"%";
+    if(left>0){ close.textContent="⏳ "+Math.ceil(left); }
+    else{
+      clearInterval(adState.testTimer); adState.testTimer=null;
+      close.disabled=false; close.textContent="✕ වහන්න";
+    }
+  },100);
+}
+$("adClose").addEventListener("click",function(){
+  if($("adClose").disabled) return;
+  var f=adState.testFinish; if(f) f(true); /* countdown finished = ad completed */
+});
+/* Play one ad. onDone(true) only when the ad truly completed
+   (test countdown finished + close tapped, or Google adViewed).
+   Interstitial with no fill still continues the game. */
+function playAd(kind,onDone){
+  if(adState.busy){ onDone(false); return; }
+  var gen=adState.gen, finished=false;
+  adState.busy=true; pauseClips(); adLog(kind+":start");
+  function finish(ok){
+    if(finished || gen!==adState.gen) return;
+    finished=true; adState.busy=false; hideTestAd();
+    adLog(kind+(ok?":complete":":dismissed"));
+    if(G && !G.paused && !rotatePaused) resumeClips();
+    onDone(!!ok);
+  }
+  if(adNetworkAllowed() && adState.realReady && typeof window.adBreak==="function"){
+    try{
+      if(kind==="start"){
+        window.adBreak({type:"start", name:"match_start",
+          beforeAd:function(){ pauseClips(); },
+          afterAd:function(){},
+          adBreakDone:function(){ finish(true); }});
+      }else{
+        var viewed=false;
+        window.adBreak({type:"reward", name:kind,
+          beforeReward:function(showAdFn){ pauseClips(); showAdFn(); },
+          adDismissed:function(){ finish(false); },
+          adViewed:function(){ viewed=true; finish(true); },
+          adBreakDone:function(){ if(!viewed) finish(false); }});
+      }
+      return;
+    }catch(e){ adLog(kind+":real-error"); }
+  }
+  showTestAd(finish); /* placeholder / APK / offline / not ready */
+}
+/* Sinhala Yes/No rewarded offer. Game stays paused while open. */
+function showAdOffer(kind,title,text,onYes,onNo){
+  if(adBlocking()){ if(onNo) onNo(); return; }
+  adState.offerOpen=true; adState.offerKind=kind;
+  adState.pending={kind:kind,onYes:onYes,onNo:onNo};
+  pauseClips(); adLog(kind+":offer");
+  $("adOfferTitle").textContent=title;
+  $("adOfferText").textContent=text;
+  $("adOffer").classList.remove("hidden");
+}
+function closeAdOffer(){
+  $("adOffer").classList.add("hidden");
+  adState.offerOpen=false; adState.offerKind=null; adState.pending=null;
+}
+$("adYesBtn").addEventListener("click",function(){
+  var p=adState.pending; if(!p) return;
+  closeAdOffer(); adLog(p.kind+":yes");
+  playAd(p.kind,function(ok){
+    if(ok){ if(p.onYes) p.onYes(); }
+    else if(p.onNo) p.onNo(); /* dismissed early = no reward */
+  });
+});
+$("adNoBtn").addEventListener("click",function(){
+  var p=adState.pending; if(!p) return;
+  closeAdOffer(); adLog(p.kind+":no");
+  if(G && !G.paused && !rotatePaused) resumeClips();
+  if(p.onNo) p.onNo(); /* declining: no penalty */
+});
+/* START button: interstitial first (frequency-capped), then match. */
+function requestStartGame(){
+  if(adBlocking()) return;
+  audio(); /* unlock sound inside the tap, before the ad */
+  var now=Date.now();
+  if(now-adState.lastStartAdAt>=AD_CONFIG.startAdMinGapMs){
+    adState.lastStartAdAt=now;
+    playAd("start",function(){ startGame(); });
+  }else{
+    adLog("start:cap-skip");
+    startGame();
+  }
+}
+function offerOilAd(o){
+  o.adArmed=false; /* ask again only after walking away and back */
+  showAdOffer("oil","📺🛢️ පන්දම් තෙල් ඕනෙද?",
+    "වීඩියෝ දැන්වීමක් බලලා පන්දම් තෙල් +45 ගන්නද?",
+    function(){
+      if(!G || o.taken) return;
+      o.taken=true; G.player.oil=Math.min(100,G.player.oil+45);
+      sndPickup(); banner("🛢️ පන්දම් තෙල් +45!","#ffe27a"); updateHUD();
+    },
+    function(){ banner("🛢️ කමක් නෑ — තෙල් කෑන් එක එතනම තියෙනවා","#bcd6ff"); });
+}
+function offerHeartAd(reason){
+  G.adHeartUsed=true;
+  showAdOffer("heart","💔 හදවත් ඉවරයි!",
+    "වීඩියෝ දැන්වීමක් බලලා තව ❤️ 1ක් අරන් සෙල්ලම් කරගෙන යන්නද?",
+    function(){
+      if(!G) return;
+      G.hearts=1; G.player.dizzy=0;
+      G.player.invuln=Math.max(G.player.invuln,3.5);
+      banner("❤️ තව හදවතක් ලැබුණා! දුවන්න, වීරයා!","#ff9db0"); updateHUD();
+    },
+    function(){ if(G && !G.over) endGame(false,reason); });
+}
+function offerTimeAd(reason){
+  G.adTimeUsed=true;
+  showAdOffer("time","⏰ වෙලාව ඉවරයි!",
+    "වීඩියෝ දැන්වීමක් බලලා තව තත්පර 30ක් අරන් අලියාව එළවන්නද?",
+    function(){
+      if(!G) return;
+      G.timeLeft=30;
+      banner("⏰ තව තත්පර 30ක්! ඉක්මන් කරන්න!","#ffd76a"); updateHUD();
+    },
+    function(){ if(G && !G.over) endGame(false,reason); });
+}
+
 /* ---------------- Flow ---------------- */
 function startGame(){
+  cancelAds();
   audio(); stopAllClips(); unlockVoices();
   /* stay sideways where the platform allows it (APK/fullscreen);
      on the plain web the rotate hint guides the player instead */
@@ -1632,6 +1881,7 @@ function startGame(){
   updateObjective(); updateHUD();
 }
 function toMenu(){
+  cancelAds();
   stopAllClips();
   try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
   G=null;
@@ -1658,7 +1908,7 @@ function resumeClips(){
   }
 }
 function togglePause(){
-  if(!G||G.over||cineActive()) return;
+  if(!G||G.over||cineActive()||adBlocking()) return;
   G.paused=!G.paused;
   if(G.paused) syncGfxUI(); /* show current graphics mode + Optimize level */
   $("pauseScreen").classList.toggle("hidden",!G.paused);
@@ -1807,7 +2057,11 @@ function caught(){
   p.x=clamp(p.x+dx/d*90,40,WORLD.w-40); p.y=clamp(p.y+dy/d*90,50,WORLD.h-40);
   resolveCollisions(p,"person");
   e.state="calm"; e.stateT=0; sndTrumpet(true);
-  if(G.hearts<=0){ endGame(false,"තුන් පාරක් අහු වුණා! වටේම කරකැවිලි තරු… ⭐ අද රෑ අලියා ගමේ ඉන්නවා. ආයෙත් උත්සාහ කරන්න, වීරයා!"); }
+  if(G.hearts<=0){
+    var caughtReason="තුන් පාරක් අහු වුණා! වටේම කරකැවිලි තරු… ⭐ අද රෑ අලියා ගමේ ඉන්නවා. ආයෙත් උත්සාහ කරන්න, වීරයා!";
+    if(!G.adHeartUsed) offerHeartAd(caughtReason); /* ad: +1 heart, once per match */
+    else endGame(false,caughtReason);
+  }
   else banner("💫 අහු වුණා! කරකැවිලි තරු! ❤️ x"+G.hearts,"#ff6b5e");
   updateHUD();
 }
@@ -1895,7 +2149,12 @@ function update(dt){
     if(G.timeLeft<=30&&G.timeLeft>0){
       G.drumT-=dt; if(G.drumT<=0){ G.drumT=0.5; sndDrum(); }
     }
-    if(G.timeLeft<=0){ G.timeLeft=0; endGame(false,"වෙලාව ඉවරයි, අලියා තාම ගමේ! 🌙 රෑ පුරා කෙසෙල් කනවා. ආයෙත් උත්සාහ කරන්න!"); }
+    if(G.timeLeft<=0){
+      G.timeLeft=0;
+      var timeReason="වෙලාව ඉවරයි, අලියා තාම ගමේ! 🌙 රෑ පුරා කෙසෙල් කනවා. ආයෙත් උත්සාහ කරන්න!";
+      if(!G.adTimeUsed){ offerTimeAd(timeReason); return; } /* ad: +30s, once per match; paused while asking */
+      endGame(false,timeReason);
+    }
   }
 
   /* ---- player movement ---- */
@@ -1945,9 +2204,16 @@ function update(dt){
       v.awake=true; sndWake(); banner("👋 "+v.name+" ඇහැරුණා! ("+awakeCount()+"/6)","#8be9ff"); updateObjective();
     }
   });
-  /* oil pickups */
+  /* oil pickups: 1 free can collects on touch; ad cans ask Yes/No */
   G.oils.forEach(function(o){
-    if(!o.taken&&dist(p,o)<44&&!p.hidden){
+    if(o.taken) return;
+    var od=dist(p,o);
+    if(o.ad){
+      if(od>95) o.adArmed=true; /* re-arm after walking away */
+      else if(od<44&&!p.hidden&&o.adArmed&&!adBlocking()) offerOilAd(o);
+      return;
+    }
+    if(od<44&&!p.hidden){
       o.taken=true; p.oil=Math.min(100,p.oil+45); sndPickup();
       banner("🛢️ පන්දම් තෙල් +45!","#ffe27a");
     }
@@ -4603,7 +4869,7 @@ function drawWorld(t,state,menu){
   });
   if(inViewRect(firePit.x-120,firePit.y-120,firePit.x+120,firePit.y+100,cam)) drawFirePitSpr(t);
   /* oil cans (jerrycans) */
-  var oils = menu?oilSpots.map(function(o){return{x:o.x,y:o.y,taken:false};}):G.oils;
+  var oils = menu?oilSpots.map(function(o){return{x:o.x,y:o.y,taken:false,ad:!!o.ad};}):G.oils;
   oils.forEach(function(o){
     if(o.taken||!inView(o.x,o.y,80,cam)) return;
     var bobY=Math.sin(t*3+o.x)*4;
@@ -4616,7 +4882,17 @@ function drawWorld(t,state,menu){
     ctx.moveTo(o.x+8,o.y-12+bobY); ctx.lineTo(o.x-8,o.y+10+bobY); ctx.stroke();
     ctx.fillStyle="#8a4a12"; rr(o.x+4,o.y-23+bobY,10,8,3); ctx.fill();
     ctx.font="15px system-ui"; ctx.textAlign="center";
-    ctx.fillText("🛢️",o.x,o.y+7+bobY); ctx.textAlign="left";
+    ctx.fillText("🛢️",o.x,o.y+7+bobY);
+    if(o.ad){ /* 📺 AD badge: this can asks before giving oil */
+      var badgeY=o.y-36+bobY;
+      ctx.fillStyle="#d81b60"; ellipse(o.x,badgeY,18,14); ctx.fill();
+      ctx.strokeStyle="#ffffff"; ctx.lineWidth=2; ctx.stroke();
+      ctx.font="13px system-ui"; ctx.fillText("📺",o.x,badgeY+5);
+      ctx.fillStyle="#ffffff"; rr(o.x-15,o.y+20,30,14,7); ctx.fill();
+      ctx.fillStyle="#d81b60"; ctx.font="900 9.5px system-ui";
+      ctx.fillText("AD",o.x,o.y+30.5);
+    }
+    ctx.textAlign="left";
   });
   if(inViewRect(GATE_X-114,-8,GATE_X+114,WORLD.h+8,cam)) drawGateSpr(t,cam);
   if(inViewRect(1050-100,150-106,1050+100,150+38,cam)) drawTempleSpr(t);
@@ -6537,7 +6813,7 @@ function loop(ts){
     wasRotatePaused=rotatePaused;
     if(G&&!G.over&&!G.paused){ if(rotatePaused) pauseClips(); else resumeClips(); }
   }
-  if(G&&!G.paused&&!rotatePaused) update(dt);
+  if(G&&!G.paused&&!rotatePaused&&!adBlocking()) update(dt); /* paused during ad offer/ad */
   /* Low (and Optimize's lowest tier) draw at 30fps; logic above
      still runs every frame so gameplay speed never changes. */
   if(Q.fpsCap&&!QUALITY.probing&&ts-QUALITY.lastDrawTs<1000/Q.fpsCap-3) return;
@@ -6824,12 +7100,12 @@ runBtn.addEventListener("pointerdown",function(e){ e.preventDefault(); runHeld=t
 ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
   runBtn.addEventListener(ev,function(){ runHeld=false; runBtn.classList.remove("held"); });
 });
-$("fullBtn").addEventListener("click",function(){ startGame(); });
+$("fullBtn").addEventListener("click",function(){ requestStartGame(); });
 $("fsStartBtn").addEventListener("click",toggleFullscreen);
 $("fsPauseBtn").addEventListener("click",toggleFullscreen);
 $("fsHudBtn").addEventListener("click",toggleFullscreen);
 syncFsButtons();
-$("againBtn").addEventListener("click",function(){ startGame(); });
+$("againBtn").addEventListener("click",function(){ requestStartGame(); });
 $("menuBtn").addEventListener("click",toMenu);
 $("quitBtn").addEventListener("click",toMenu);
 $("resumeBtn").addEventListener("click",togglePause);
@@ -6848,17 +7124,24 @@ $("soundBtn").addEventListener("click",function(){ audio(); setMuted(!muted); if
 
 /* Small test hook (used for automated verification; harmless in play) */
 window.__aliya={
-  start:startGame, toggleFullscreen:toggleFullscreen,
+  start:startGame, requestStart:requestStartGame, toggleFullscreen:toggleFullscreen,
   view:function(){ return {W:W,H:H,VIEW:VIEW,VW:Math.round(VW),VH:Math.round(VH),
     pseudoFs:pseudoFs,fullscreen:!!fsElement(),
     fsToastShown:document.getElementById("fsToast").classList.contains("show"),
     fsToastText:document.getElementById("fsToast").textContent,
     rotatePaused:rotatePaused,loadingDone:loadingDone,
     rotateHintShown:document.getElementById("rotateHint").classList.contains("show"),
+    adBusy:adState.busy,adOfferShown:!document.getElementById("adOffer").classList.contains("hidden"),
+    adOfferKind:adState.offerKind,adOfferTitle:document.getElementById("adOfferTitle").textContent,
+    adScreenShown:!document.getElementById("adScreen").classList.contains("hidden"),
+    adCloseDisabled:document.getElementById("adClose").disabled,
+    adCount:document.getElementById("adCount").textContent,adLog:adState.log.slice(),
     loadingShown:document.getElementById("loadingScreen").style.display!=="none"}; },
   state:function(){ return G?{phase:G.phase,timeLeft:G.timeLeft,fear:G.fear,anger:G.anger,
     damage:G.damage,hearts:G.hearts,over:G.over,won:G.won,awake:awakeCount(),
-    torchLit:G.player.torchLit,hidden:G.player.hidden,eleState:G.elephant.state,
+    torchLit:G.player.torchLit,oil:Math.round(G.player.oil),hidden:G.player.hidden,eleState:G.elephant.state,
+    ads:{heartUsed:G.adHeartUsed,timeUsed:G.adTimeUsed,busy:adState.busy,offerKind:adState.offerKind,
+      oils:G.oils.map(function(o){return {x:o.x,y:o.y,ad:!!o.ad,taken:o.taken};})},
     eleX:Math.round(G.elephant.x),eleY:Math.round(G.elephant.y),playerX:Math.round(G.player.x),playerY:Math.round(G.player.y),
     eleMood:eleMood(G.elephant),eating:G.elephant.eating,bananaHeld:G.elephant.bananaHeld,
     atBanana:G.elephant.atBanana,eatT:G.elephant.eatT,nudgeT:G.elephant.nudgeT,
