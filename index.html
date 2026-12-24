@@ -173,7 +173,7 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   #hintBubble.hint-whistle{right:calc(40px + env(safe-area-inset-right,0px));bottom:calc(276px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   #hintBubble.hint-scold{right:calc(40px + env(safe-area-inset-right,0px));bottom:calc(276px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   /* ---------- Overlays ---------- */
-  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) calc(14px + env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 50% 30%,#16265e99,#050a1ed9);z-index:5;overflow-y:auto}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) calc(14px + env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 50% 30%,#16265e99,#050a1ed9);z-index:5;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .overlay.hidden{display:none}
   .card{width:min(560px,96vw);text-align:center;background:#0d173de8;border:3px solid #ffd76a55;border-radius:26px;padding:20px 20px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));box-shadow:0 18px 50px #000c;margin:auto}
   .moonRow{font-size:30px}
@@ -218,6 +218,13 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   #howBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #062a4a;filter:brightness(1.2)}
   #guideScreen{position:absolute;inset:0;z-index:35;display:none;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 0%,#1a2c66,#050a1e 70%)}
   #guideScreen.show{display:block}
+  /* Every child must also allow vertical panning: html/body carry
+     touch-action:none for the game, so without this a finger starting
+     on a picture/card/text can have its scroll gesture cancelled
+     (Lakshitha's phone, 2026-12-24: guide would not scroll at all).
+     Guide pictures are not interactive — touches pass to the scroller. */
+  #guideScreen .guideHead,#guideScreen .guideBody,#guideScreen .guideBody *{touch-action:pan-y}
+  #guideScreen img{pointer-events:none}
   .guideHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) 10px calc(14px + env(safe-area-inset-left,0px));background:#0a1230f2;border-bottom:3px solid #ffd76a66}
   .guideHead h2{margin:0;flex:1;font-size:clamp(21px,4.5vw,32px);font-weight:900;color:#ffd76a;text-shadow:0 2px 0 #9a4d00;line-height:1.2}
   .guideHead small{display:block;font-size:13px;font-weight:800;color:#bcd6ff;text-shadow:none;margin-top:2px}
@@ -721,7 +728,7 @@ if(location.protocol==="http:"||location.protocol==="https:"){
           <li>ඇතුළේ <b>කාමර ඔක්කොම බලන්න</b>, කුස්සියේ <b>කෑම කන්න</b> 🍛, ඊට පස්සේ සදුනිගේ <b>අගුලු දාපු කාමරේ</b> හොයාගන්න.</li>
           <li>දොර අරින්න තේරීම් 3ක් ලැබෙනවා: <b>කෝටුව</b> 🪵, <b>කොණ්ඩ කටුව</b> 🧷, <b>රොකට් ලෝන්චර් එක</b> 🚀 — ලැබෙන්නේ <b>අවස්ථා 2ක් විතරයි</b>, හොඳට හිතලා තෝරන්න!</li>
           <li><b>සදුනිගේ රහස හොයාගත්තොත්</b> ඔයාට ලැබෙනවා <b>පිස්සු හැදෙන සුපිරි බලයක්!</b> 💥 ඒ බලෙන් අලියාව එළවන එක හරිම ලේසි වෙනවා… මොකක්ද ඒක කියලා සෙල්ලම් කරලම බලන්න! 🤫</li>
-        </ul><div class="gWarn">🚀 රොකට් එක හරිම භයානකයි — වැරදි තේරීමකින් ලොකු විනාශයක් වෙන්න පුළුවන්!</div></div>
+        </ul></div>
       </div>
 
       <div class="gStep">
@@ -1508,6 +1515,9 @@ document.addEventListener("pointerdown",function(e){
     advanceCinematic();
 });
 window.addEventListener("keydown",function(e){
+  /* Guide open: arrows / space / PageDown scroll the guide natively,
+     and no game action fires behind it (Escape closes, handled below). */
+  if($("guideScreen").classList.contains("show")) return;
   keys[e.key.toLowerCase()]=true;
   if(cineActive()&&(e.key===" "||e.key==="Enter")){ advanceCinematic(); return; }
   if(["arrowup","arrowdown","arrowleft","arrowright"," "].indexOf(e.key.toLowerCase())>=0) e.preventDefault();
@@ -1524,7 +1534,15 @@ window.addEventListener("keydown",function(e){
   if(k==="p"||k==="escape") togglePause();
 });
 window.addEventListener("keyup",function(e){ keys[e.key.toLowerCase()]=false; });
-document.addEventListener("touchmove",function(e){ e.preventDefault(); },{passive:false});
+/* Stop the page itself scrolling / pull-to-refreshing under the game,
+   but NEVER block the scrollable panels: the HOW TO PLAY guide and the
+   menu overlays (start / pause / end / ad offer) must scroll by finger.
+   The old blanket preventDefault here is exactly why the guide would
+   not scroll on Lakshitha's phone (2026-12-24). */
+document.addEventListener("touchmove",function(e){
+  if(e.target&&e.target.closest&&e.target.closest("#guideScreen,.overlay")) return;
+  e.preventDefault();
+},{passive:false});
 document.addEventListener("gesturestart",function(e){ e.preventDefault(); });
 
 /* ---------------- Actions ---------------- */
