@@ -212,6 +212,72 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   .credit{font-size:14px;font-weight:800;color:#bcd6ff;text-shadow:0 1px 3px #000}
   .credit b{color:#ffd76a}
   .credit.small{font-size:12.5px;margin-top:10px;opacity:.95}
+
+  /* ---------- HOW TO PLAY guide (Sinhala, step by step) ---------- */
+  #howBtn{background:linear-gradient(135deg,#1565c0,#00838f);border-color:#8be9ff;box-shadow:0 6px 0 #062a4a;text-align:center}
+  #howBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #062a4a;filter:brightness(1.2)}
+  #guideScreen{position:absolute;inset:0;z-index:35;display:none;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 0%,#1a2c66,#050a1e 70%)}
+  #guideScreen.show{display:block}
+  .guideHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) 10px calc(14px + env(safe-area-inset-left,0px));background:#0a1230f2;border-bottom:3px solid #ffd76a66}
+  .guideHead h2{margin:0;flex:1;font-size:clamp(21px,4.5vw,32px);font-weight:900;color:#ffd76a;text-shadow:0 2px 0 #9a4d00;line-height:1.2}
+  .guideHead small{display:block;font-size:13px;font-weight:800;color:#bcd6ff;text-shadow:none;margin-top:2px}
+  #guideClose{flex:none;width:52px;height:52px;border-radius:50%;border:3px solid #ffd76a;background:linear-gradient(180deg,#ffb03d,#f07f13);color:#2a1500;font-size:24px;font-weight:900;box-shadow:0 4px 0 #9a4d00;touch-action:manipulation}
+  #guideClose:active{transform:translateY(3px);box-shadow:0 1px 0 #9a4d00}
+  .guideBody{width:min(860px,96vw);margin:0 auto;padding:16px 4px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .guideHero{display:block;width:min(340px,72vw);margin:2px auto 6px;border-radius:20px;box-shadow:0 14px 40px #000c,0 0 0 3px #d9a441}
+  .guideIntro{text-align:center;font-size:17px;font-weight:800;line-height:1.6;color:#e8efff;margin:8px auto 16px;max-width:640px}
+  .gStep{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:stretch;background:#0d173de8;border:2.5px solid #ffd76a44;border-radius:22px;padding:14px;margin:14px 0;box-shadow:0 10px 30px #0009}
+  .gStep.secret{border-color:#ff9db0;background:linear-gradient(160deg,#2a0a24e8,#160a24e8)}
+  .gTxt h3{margin:2px 0 8px;font-size:22px;font-weight:900;color:#ffd76a;line-height:1.3}
+  .gStep.secret .gTxt h3{color:#ff9db0}
+  .gTxt ul{margin:0;padding-left:22px;font-size:16.5px;font-weight:700;line-height:1.65;color:#e8efff}
+  .gTxt li{margin:5px 0}
+  .gTxt b{color:#ffd76a}
+  .gStep.secret .gTxt b{color:#ffb7c9}
+  .gWarn{background:#5c0d0d99;border:2px solid #ff6b5e;border-radius:14px;padding:8px 12px;margin-top:10px;font-size:16px;font-weight:900;line-height:1.55;color:#ffe1de}
+  .gGood{background:#06304a99;border:2px solid #37c8ff;border-radius:14px;padding:8px 12px;margin-top:10px;font-size:16px;font-weight:900;line-height:1.55;color:#dff4ff}
+  .gPic{position:relative;min-height:200px;border-radius:17px;overflow:hidden;border:2px solid #ffffff33;background:linear-gradient(180deg,#12245e 0%,#0d2b3a 55%,#173d2a 56%,#1d4d33 100%)}
+  .gPic.pink{background:linear-gradient(180deg,#3a1030 0%,#241038 55%,#173d2a 56%,#1d4d33 100%)}
+  .gPic .moon{position:absolute;top:10px;left:14px;font-size:34px}
+  .gPic .ground{position:absolute;left:0;right:0;bottom:0;height:44%;background:radial-gradient(ellipse at 50% 0%,#2e7d4f55,transparent 70%)}
+  .gEle{position:absolute;bottom:12px;right:8px;height:118px;width:auto;filter:drop-shadow(0 5px 5px #000a)}
+  .gEle.flip{transform:scaleX(-1)}
+  .gBig{position:absolute;font-size:66px;line-height:1;filter:drop-shadow(0 4px 4px #000a)}
+  .gMid{position:absolute;font-size:42px;line-height:1;filter:drop-shadow(0 3px 3px #000a)}
+  .gChip{position:absolute;background:#0a1230d9;border:2px solid #ffd76a;border-radius:999px;padding:3px 11px;font-size:13.5px;font-weight:900;color:#ffe9b0;white-space:nowrap;box-shadow:0 3px 8px #000a}
+  .gChip.red{border-color:#ff6b5e;color:#ffd9d4;background:#5c0d0dd9}
+  .gChip.green{border-color:#7be495;color:#c9f5d2}
+  .gChip.pink{border-color:#ff9db0;color:#ffd7e2;background:#4a0d2ed9}
+  .gVill{position:absolute;width:42px;height:73px;background-image:url(assets/doge-villagers.webp);background-size:500% 200%;background-repeat:no-repeat;filter:drop-shadow(0 3px 3px #000a)}
+  .gGirl{position:absolute;width:46px;height:80px;background-image:url(assets/crush-sprites.webp);background-size:403% 223%;background-position:16.8% 4.6%;background-repeat:no-repeat;filter:drop-shadow(0 3px 3px #000a)}
+  .gBars{position:absolute;inset:14px 16px;display:flex;flex-direction:column;justify-content:center;gap:9px}
+  .gBar{font-size:13.5px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000}
+  .gBar .tr{height:12px;background:#000a;border:1.5px solid #ffffff66;border-radius:99px;overflow:hidden;margin-top:2px}
+  .gBar .fl{height:100%;border-radius:99px}
+
+  .gShot{margin:0}
+  .gShot img{display:block;width:100%;height:auto;border-radius:14px;border:2.5px solid #ffd76a55;box-shadow:0 8px 22px #000a}
+  .gShot figcaption{margin-top:6px;font-size:13px;font-weight:900;color:#bcd6ff;text-align:center;line-height:1.4}
+  .gStep.secret .gShot figcaption{color:#ffb7c9}
+  .gShots2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .gStep.secret{grid-template-columns:350px 1fr}
+  @media (max-width:640px){ .gStep.secret{grid-template-columns:1fr} }
+  #guideDone{display:block;margin:20px auto 4px;background:linear-gradient(180deg,#7be495,#2e7d32);color:#fff;border:3px solid #c9f5d2;border-radius:999px;font-size:20px;font-weight:900;padding:15px 36px;min-height:60px;box-shadow:0 5px 0 #14532d;touch-action:manipulation;text-shadow:0 1px 3px #0009}
+  #guideDone:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d}
+  @media (max-width:640px){
+    .gStep{grid-template-columns:1fr;gap:11px;padding:12px}
+    .gPic{min-height:168px}
+    .gEle{height:100px}
+    .gTxt h3{font-size:20px}
+    .gTxt ul{font-size:16px}
+  }
+  @media (orientation:landscape) and (max-height:520px){
+    #startScreen .how{display:none}
+    .gStep{grid-template-columns:215px 1fr}
+    .gPic{min-height:170px}
+    .guideHero{width:min(250px,60vw)}
+  }
+
   /* ---------- Ads: rewarded offer (only when ADS_LIVE) ---------- */
   #adOffer{z-index:60}
   .adCard{width:min(480px,94vw)}
@@ -541,6 +607,7 @@ if(location.protocol==="http:"||location.protocol==="https:"){
         <button class="modeBtn" id="fullBtn"><b>▶ START</b><small>1 minute to prepare + 5 minutes to drive the elephant out</small></button>
         <button class="modeBtn" id="fsStartBtn">⛶ FULLSCREEN</button>
       </div>
+      <button class="modeBtn" id="howBtn"><b>📖 HOW TO PLAY</b><small>Step by step guide with pictures — සිංහලෙන්</small></button>
       <div class="how">
         <b>🕹️ Move:</b> left joystick (or WASD / arrows)<br>
         <b>📣 Scold:</b> BIG fear — this is how you win! Every scold shakes it, and after 2–3 scolds it walks to a different place (not every scold!): Fear under 70 it pushes INTO the village, Fear 70+ it retreats to the forest! But anger goes up, and at 100 it charges at people!<br>
@@ -561,6 +628,114 @@ if(location.protocol==="http:"||location.protocol==="https:"){
         <div class="credit small">Made by <b>Hyper Mod</b> (Lakshitha &lt;3)</div>
       </div>
      </div>
+    </div>
+  </div>
+
+
+  <div id="guideScreen" tabindex="0" role="dialog" aria-label="කොහොමද සෙල්ලම් කරන්නේ">
+    <div class="guideHead">
+      <h2>📖 කොහොමද සෙල්ලම් කරන්නේ?<small>Aliya Hui — මුල ඉඳන් අගට, පියවරෙන් පියවර</small></h2>
+      <button id="guideClose" aria-label="වහන්න">✕</button>
+    </div>
+    <div class="guideBody">
+      <img class="guideHero" src="assets/aliya-hui-cover.webp" alt="Aliya Hui — පන්දම අරන් අලියාව බය කරන ගම්වැසියා" draggable="false">
+      <p class="guideIntro">රෑට අලියා කෙසෙල් කන්න ගමට එනවා! 🍌 ඔයා තමයි ගමේ රැකවලා. මේ පියවර ටික පිළිවෙලට කියවන්න — අන්තිමට සදුනිගේ රහසත් තියෙනවා! 💗</p>
+
+      <div class="gStep">
+        <figure class="gShot"><img src="assets/guide-goal.webp" alt="අලියා කැලේ දොරටුව ළඟ ඉන්න game එකේ screenshot එක" draggable="false"><figcaption>📸 අලියා කැලේ දොරටුව ළඟ</figcaption></figure>
+        <div class="gTxt"><h3>පියවර 1 — 🎯 ඉලක්කය</h3><ul>
+          <li>අලියාව <b>විනාඩි 5ක් ඇතුළත</b> බය කරලා <b>කැලේ දොරටුවෙන්</b> එළියට යවන්න. එතකොට ඔයා දිනනවා! 🏆</li>
+          <li>ගමට වෙන <b>හානිය 100%</b> උනොත් ඔයා පරදිනවා.</li>
+          <li>ඔයාට <b>හදවත් 3ක්</b> තියෙනවා ❤️❤️❤️ — අලියාට අහු වෙන්න එපා!</li>
+          <li>අලියාව <b>රිදවන්න එපා</b> — බය කරලා යවන්න විතරයි. 🐘💚</li>
+        </ul></div>
+      </div>
+
+      <div class="gStep">
+        <figure class="gShot"><img src="assets/guide-prep.webp" alt="සූදානම් වෙන වෙලාවේ ගිනි මැලේ ළඟ ගම්මු ඉන්න screenshot එක" draggable="false"><figcaption>📸 සූදානම් වෙන වෙලාව — ගිනි මැලේ ළඟ ගම්මු</figcaption></figure>
+        <div class="gTxt"><h3>පියවර 2 — 🌙 සූදානම් වෙන්න (විනාඩි 1)</h3><ul>
+          <li>වම් පැත්තේ <b>රවුම (joystick)</b> ඇදලා ඇවිදින්න. 🕹️</li>
+          <li>ගෙවල් ළඟට ගිහින් <b>ගම්මු 6 දෙනාම ඇහැරවන්න</b> (0/6 → 6/6).</li>
+          <li><b>ගිනි මැලේ</b> ළඟට ගිහින් <b>පන්දම පත්තු කරගන්න</b> 🔥</li>
+          <li>බිම තියෙන <b>තෙල් කෑන්</b> උඩින් ඇවිදලා තෙල් එකතු කරගන්න 🛢️</li>
+          <li>ඉක්මනට ලෑස්ති නම් <b>“දැන්ම අලියා කැඳවන්න!”</b> බොත්තම ඔබන්න.</li>
+        </ul></div>
+      </div>
+
+      <div class="gStep">
+        <figure class="gShot"><img src="assets/guide-scold.webp" alt="ගම්වැසියා අලියාට බනින screenshot එක" draggable="false"><figcaption>📸 බනිනකොට අලියා බය වෙනවා!</figcaption></figure>
+        <div class="gTxt"><h3>පියවර 3 — 📣 බනින්න! (ප්‍රධාන ආයුධය)</h3><ul>
+          <li>අලියා ආවම <b>ආරක්ෂිත දුරකින්</b> ළඟට ගිහින් ලොකු <b>“බනින්න”</b> බොත්තම ඔබන්න.</li>
+          <li>බැනුමකට අලියාගේ <b>බය ගොඩක් වැඩි</b> වෙනවා. බැනුම් 2–3කට පස්සේ එයා වෙන තැනකට ඇවිදිනවා.</li>
+          <li><b>බය 70 හෝ වැඩි</b> නම් අලියා <b>කැලේ පැත්තට</b> පස්සට යනවා 🌳</li>
+          <li><b>බය 70ට අඩු</b> නම් එයා <b>ගම ඇතුළටම</b> එනවා — ඒ නිසා බය 70ට උඩින් තියාගන්න!</li>
+          <li>අලියාගේ <b>පැත්තෙන්</b> බනින්න — එතකොට එයා තරහ ගිහින් දුවනකොට ගම ඇතුළට දුවන්නේ නෑ. 💡</li>
+        </ul></div>
+      </div>
+
+      <div class="gStep">
+        <figure class="gShot"><img src="assets/guide-torch.webp" alt="ගිනි පන්දම වනලා අලියාව පස්සට යවන screenshot එක" draggable="false"><figcaption>📸 පන්දම වනනකොට අලියා පස්සට යනවා</figcaption></figure>
+        <div class="gTxt"><h3>පියවර 4 — 🔥 ගිනි පන්දම</h3><ul>
+          <li><b>“ගිනි පන්දම”</b> බොත්තමෙන් පන්දම වනන්න — අලියා බය වෙලා <b>පියවරක් පස්සට</b> යනවා.</li>
+          <li>පන්දමෙන් ලැබෙන්නේ <b>පොඩි බයක්</b> විතරයි — <b>පන්දමෙන් විතරක් දිනන්න බෑ</b>, බනින්නම ඕනේ!</li>
+          <li>පන්දම පත්තු වෙලා තියෙනකොට <b>තෙල් අඩු වෙනවා</b>. තෙල් ඉවර වෙන්න කලින් <b>තෙල් කෑන්</b> එකක් ගන්න, නැත්නම් ගිනි මැලේට යන්න.</li>
+        </ul></div>
+      </div>
+
+      <div class="gStep">
+        <figure class="gShot"><img src="assets/guide-angry.webp" alt="තරහ ගිය අලියායි හැංගුණු ගම්වැසියයි ඉන්න screenshot එක" draggable="false"><figcaption>📸 තරහ ආවම හැංගෙන්න!</figcaption></figure>
+        <div class="gTxt"><h3>පියවර 5 — 😡 තරහ ආවොත් හැංගෙන්න!</h3><ul>
+          <li>බනිනකොට අලියාගේ <b>තරහත් වැඩි</b> වෙනවා. <b>තරහ 100</b> උනොත් එයා මිනිස්සු පස්සේ <b>පහර දෙන්න දුවනවා!</b></li>
+          <li>එතකොට <b>“හැංගෙන්න”</b> බොත්තම පාවිච්චි කරන්න: <b>ගහට නගින්න</b> 🌳, <b>ගෙට යන්න</b> 🏠, නැත්නම් <b>මැරුණා වගේ ඉන්න</b> 🌿</li>
+          <li>මැරුණා වගේ ඉන්න එක වැඩ කරන්නේ <b>අලියා ඔයා දිහා බලන් නැති වෙලාවට</b> විතරයි! 👁️</li>
+          <li><b>“විසිල් ගහන්න”</b> 🎵 බොත්තමෙන් ගම්මු ඔයා ළඟට කැඳවන්න.</li>
+          <li><b>“දුවන්න”</b> බොත්තම අල්ලගෙන ඉන්නකොට වේගෙන් දුවනවා — හැබැයි <b>දුවන ශක්තිය</b> අඩු වෙනවා. 🏃</li>
+        </ul><div class="gWarn">⚠️ තරහ ගිය අලියා ගෙවල් සහ ගස් කඩාගෙන දුවනවා. කැඩුණු ගෙදරක හැංගෙන්න බෑ!</div></div>
+      </div>
+
+      <div class="gStep">
+        <figure class="gShot"><img src="assets/guide-bars.webp" alt="බය, තරහ, හානි, තෙල්, දුවන ශක්තිය තීරු පේන screenshot එක" draggable="false"><figcaption>📸 වම් පැත්තේ තීරු ටික</figcaption></figure>
+        <div class="gTxt"><h3>පියවර 6 — 📊 තීරු වල තේරුම</h3><ul>
+          <li><b>🐘 බය</b> — වැඩි වෙන්න වැඩි වෙන්න හොඳයි. 70+ නම් අලියා කැලේට යනවා.</li>
+          <li><b>😡 තරහ</b> — 100ට ළං වෙනකොට පරිස්සම් වෙන්න, හැංගෙන්න ලෑස්ති වෙන්න.</li>
+          <li><b>🏠 හානි</b> — ගෙවල්/ගස් කැඩෙනකොට වැඩි වෙනවා. 100% = පරාදයි.</li>
+          <li><b>🔥 පන්දම් තෙල්</b> සහ <b>💨 දුවන ශක්තිය</b> — ඉවර වෙන්න කලින් පුරවගන්න / විවේක ගන්න.</li>
+          <li>පහළ තීරුවෙන් පේන්නේ අලියා <b>ගමටද කැලේ දොරටුවටද</b> ළං කියලා. උඩින් පේන්නේ <b>වෙලාව</b> සහ <b>දැන් කරන්න ඕන දේ</b>.</li>
+        </ul></div>
+      </div>
+
+      <div class="gStep">
+        <figure class="gShot"><img src="assets/guide-win.webp" alt="අලියා කැලේ දොරටුවෙන් එළියට යන screenshot එක" draggable="false"><figcaption>📸 අලියා දොරටුවෙන් යනවා — ගම බේරුණා!</figcaption></figure>
+        <div class="gTxt"><h3>පියවර 7 — 🏆 දිනන හැටි / පරදින හැටි</h3><ul>
+          <li>✅ <b>දිනනවා:</b> අලියා කැලේ දොරටුව පහු කරලා ගියොත් — ගම බේරුණා! 🌅</li>
+          <li>❌ <b>පරදිනවා:</b> හානිය 100% උනොත්, හදවත් 3ම නැති උනොත්, නැත්නම් වෙලාව ඉවර උනොත්.</li>
+          <li>ඒ නිසා: <b>බය උඩින් තියාගන්න, තරහ බලන් ඉන්න, ගෙවල් බේරගන්න!</b></li>
+        </ul></div>
+      </div>
+
+      <div class="gStep secret">
+        <div class="gShots2"><figure class="gShot"><img src="assets/guide-saduni-out.webp" alt="සදුනිගේ කැඩුණු ගෙදරයි ලොකු විස්මයාර්ථ ලකුණයි පේන screenshot එක" draggable="false"><figcaption>📸 කැඩුණු ගෙදර “!” ලකුණ</figcaption></figure><figure class="gShot"><img src="assets/guide-saduni-in.webp" alt="සදුනිගේ ගෙදර ඇතුළේ කුස්සිය පේන screenshot එක" draggable="false"><figcaption>📸 ගෙදර ඇතුළේ — කුස්සිය</figcaption></figure><figure class="gShot"><img src="assets/guide-saduni-door.webp" alt="කෝටුව, කොණ්ඩ කටුව, රොකට් තේරීම පේන screenshot එක" draggable="false"><figcaption>📸 අගුලු දොර: එකක් තෝරන්න!</figcaption></figure><figure class="gShot"><img src="assets/guide-power.webp" alt="සුපිරි බලයෙන් අලියා එක්ක සටන් කරන screenshot එක" draggable="false"><figcaption>📸 සුපිරි බලය — සදුනි වෙනුවෙන් සටන!</figcaption></figure></div>
+        <div class="gTxt"><h3>පියවර 8 — 💗 සදුනිගේ රහස් මෙහෙයුම</h3><ul>
+          <li>ගමේ තියෙන <b>රෝස හදවත ගෙදර</b> සදුනිගේ. ඒක <b>අගුලු දාලා</b> 🔒 — සාමාන්‍ය විදියට ඇතුළට යන්න බෑ.</li>
+          <li>හැබැයි <b>අලියා ඒ ගෙදර කැඩුවොත්</b>… ලොකු <b>“!”</b> ලකුණක් පේනවා. එතකොට <b>පන්දම අරන් ඇතුළට යන්න!</b> 🔥</li>
+          <li>ඇතුළේ <b>කාමර ඔක්කොම බලන්න</b>, කුස්සියේ <b>කෑම කන්න</b> 🍛, ඊට පස්සේ සදුනිගේ <b>අගුලු දාපු කාමරේ</b> හොයාගන්න.</li>
+          <li>දොර අරින්න තේරීම් 3ක් ලැබෙනවා: <b>කෝටුව</b> 🪵, <b>කොණ්ඩ කටුව</b> 🧷, <b>රොකට් ලෝන්චර් එක</b> 🚀 — ලැබෙන්නේ <b>අවස්ථා 2ක් විතරයි</b>, හොඳට හිතලා තෝරන්න!</li>
+          <li><b>සදුනිගේ රහස හොයාගත්තොත්</b> ඔයාට ලැබෙනවා <b>පිස්සු හැදෙන සුපිරි බලයක්!</b> 💥 ඒ බලෙන් අලියාව එළවන එක හරිම ලේසි වෙනවා… මොකක්ද ඒක කියලා සෙල්ලම් කරලම බලන්න! 🤫</li>
+        </ul><div class="gWarn">🚀 රොකට් එක හරිම භයානකයි — වැරදි තේරීමකින් ලොකු විනාශයක් වෙන්න පුළුවන්!</div></div>
+      </div>
+
+      <div class="gStep">
+        <figure class="gShot"><img src="assets/guide-tips.webp" alt="ගම්මු එක්ක ගමේ ඉන්න screenshot එක" draggable="false"><figcaption>📸 ගම්මු එක්ක ගම රකින්න</figcaption></figure>
+        <div class="gTxt"><h3>පියවර 9 — 💡 දිනන්න උපදෙස්</h3><ul>
+          <li>බනින්නේ <b>ආරක්ෂිත දුරකින්</b>, අලියාගේ <b>පැත්තෙන්</b>. තරහ වැඩි නම් ඉක්මනට හැංගෙන්න.</li>
+          <li><b>තෙල් ඉවර වෙන්න දෙන්න එපා</b> — කෑන් තියෙන තැන් මතක තියාගන්න.</li>
+          <li>අලියා <b>කෙසෙල් ගහක් ළඟ කනකොට</b> 🍌 බැනලා එයාව එතනින් එළවන්න.</li>
+          <li>Phone එක <b>පැත්තට හරවලා</b> (landscape) සෙල්ලම් කරන්න, <b>FULLSCREEN</b> ඔබන්න — ලොකුවට පේනවා. 📱</li>
+          <li><b>Graphics:</b> සාමාන්‍යයෙන් <b>Optimize</b> හොඳයි. ලස්සනම ඕනේ නම් <b>High</b>, game එක හිර වෙනවා නම් <b>Low</b>.</li>
+        </ul><div class="gGood">🌙 දැන් ඔයා ලෑස්තියි! START ඔබලා ගම බේරගන්න — අලියා හුයි! 🐘🔥</div></div>
+      </div>
+
+      <button id="guideDone">✅ තේරුණා! ආපහු යන්න</button>
     </div>
   </div>
 
@@ -7499,6 +7674,16 @@ runBtn.addEventListener("pointerdown",function(e){ e.preventDefault(); runHeld=t
   runBtn.addEventListener(ev,function(){ runHeld=false; runBtn.classList.remove("held"); });
 });
 $("fullBtn").addEventListener("click",function(){ requestStartGame(); });
+/* HOW TO PLAY guide: full-screen Sinhala walkthrough over the start
+   screen. Pure overlay — START / ads / game state untouched. */
+function openGuide(){ var g=$("guideScreen"); g.classList.add("show"); g.scrollTop=0; try{ g.focus({preventScroll:true}); }catch(e){} }
+function closeGuide(){ $("guideScreen").classList.remove("show"); }
+$("howBtn").addEventListener("click",openGuide);
+$("guideClose").addEventListener("click",closeGuide);
+$("guideDone").addEventListener("click",closeGuide);
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&$("guideScreen").classList.contains("show")) closeGuide();
+});
 $("fsStartBtn").addEventListener("click",toggleFullscreen);
 $("fsPauseBtn").addEventListener("click",toggleFullscreen);
 $("fsHudBtn").addEventListener("click",toggleFullscreen);
@@ -7529,6 +7714,7 @@ window.__aliya={
     fsToastText:document.getElementById("fsToast").textContent,
     rotatePaused:rotatePaused,loadingDone:loadingDone,
     rotateHintShown:document.getElementById("rotateHint").classList.contains("show"),
+    guideShown:document.getElementById("guideScreen").classList.contains("show"),
     adBusy:adState.busy,adOfferShown:!document.getElementById("adOffer").classList.contains("hidden"),
     adOfferKind:adState.offerKind,adOfferTitle:document.getElementById("adOfferTitle").textContent,
     adsLive:ADS_LIVE,adLog:adState.log.slice(),
