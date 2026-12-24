@@ -56,14 +56,22 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   #timer{font-size:clamp(26px,6vw,40px);font-weight:900;letter-spacing:1px;text-shadow:0 2px 0 #0009,0 0 18px #000}
   @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
   #phaseLabel{font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#ffd76a;text-shadow:0 1px 3px #000;white-space:nowrap}
-  #objective{font-size:14px;font-weight:800;background:#0a1230c9;border:2px solid #ffffff33;border-radius:16px;padding:4px 14px 5px;text-align:center;max-width:min(560px,calc(100vw - 150px));margin-right:66px;line-height:1.25;text-shadow:0 1px 3px #000}
-  #objective.danger{border-color:#ff5b4d;background:#5c0d0dd9;color:#ffe1de;animation:pulse .5s infinite alternate}
-  #objective.good{border-color:#37c8ff;background:#06304ad9}
-  #objCheck{display:none;margin-top:4px}
-  #objCheck.show{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
-  #objCheck.sub{display:block;font-size:11.5px;font-weight:700;color:#cfe4ff;line-height:1.3}
+  /* Slim one-line objective pill under the timer: main instruction +
+     tiny tick chips (prep) or short next-step (drive) on the SAME
+     line, semi-transparent, so the centre of the game stays clear.
+     It briefly pops bigger when the instruction changes, then
+     settles back to the slim pill. */
+  #objective{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:nowrap;font-size:12.5px;font-weight:800;background:#0a1230a6;border:1.5px solid #ffffff33;border-radius:999px;padding:3px 12px 4px;text-align:center;max-width:min(580px,calc(100vw - 150px));margin-right:66px;line-height:1.25;text-shadow:0 1px 3px #000;transition:transform .25s,background .25s,border-color .25s}
+  #objective.pop{transform:scale(1.08);background:#0a1230e8;border-color:#ffd76a}
+  #objective.danger{border-color:#ff5b4d;background:#5c0d0db8;color:#ffe1de;animation:pulse .5s infinite alternate}
+  #objective.danger.pop{background:#5c0d0de8;border-color:#ff5b4d}
+  #objective.good{border-color:#37c8ff;background:#06304ab8}
+  #objMain{white-space:nowrap}
+  #objCheck{display:none}
+  #objCheck.show{display:flex;flex-wrap:nowrap;gap:4px;justify-content:center;align-items:center}
+  #objCheck.sub{display:block;white-space:nowrap;font-size:11px;font-weight:700;color:#cfe4ff;line-height:1.3;border-left:1px solid #ffffff38;padding-left:7px}
   #objective.danger #objCheck.sub{color:#ffd9d4}
-  .chk{background:#ffffff1f;border:1.5px solid #ffffff3d;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:800;white-space:nowrap}
+  .chk{background:#ffffff1f;border:1px solid #ffffff3d;border-radius:999px;padding:0 7px;font-size:10.5px;font-weight:800;white-space:nowrap;line-height:1.5}
   .chk.done{background:#2e7d32d9;border-color:#a7e8a0;color:#e2ffd9}
   .stateWord{font-style:normal;font-weight:900;letter-spacing:0;text-transform:lowercase}
   #fearState{color:#8be9ff} #angerState{color:#ffb03d} #damageState{color:#e6a8ff}
@@ -114,7 +122,7 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   #hud.mission #interactBtn{display:flex}
   #hud.mission.hideInteract #interactBtn{display:none}
   #hud.mission #topbar{padding-top:calc(8px + env(safe-area-inset-top,0px))}
-  #hud.mission #objective{font-size:17px;font-weight:900;background:#160a24d9;border:2.5px solid #ff9db0;border-radius:18px;padding:7px 18px;max-width:min(640px,calc(100vw - 220px));margin-right:0;color:#ffe9f0;text-shadow:0 1px 3px #000;box-shadow:0 4px 16px #000a}
+  #hud.mission #objective{font-size:14px;font-weight:900;background:#160a24c4;border:2px solid #ff9db0;border-radius:999px;padding:4px 16px 5px;max-width:min(640px,calc(100vw - 220px));margin-right:0;color:#ffe9f0;text-shadow:0 1px 3px #000;box-shadow:0 4px 16px #000a}
   #hud.mission #hearts{top:calc(58px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));font-size:22px}
   #hud.mission #banner{top:24%;font-size:clamp(22px,5.5vh,36px);width:min(700px,88vw)}
   #hud.mission #joyBase{background:#ffffff1c;border-color:#ffffff77}
@@ -233,6 +241,7 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   #rotateHint p{margin:0;font-size:16px;font-weight:700;color:#e8efff;max-width:320px;line-height:1.45}
   @media (prefers-reduced-motion:reduce){
     .torchGlow,.bananaBounce,.rotatePhone,#timerWrap.danger,#objective.danger,#powerBadge.show,#saduniBtn,.actBtn.ready,.edgeArrow,#hintBubble{animation:none}
+    #objective{transition:none} #objective.pop{transform:none}
   }
   @media (max-width:560px){
     .card{padding:9px 13px calc(9px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -248,7 +257,8 @@ if(location.protocol==="http:"||location.protocol==="https:"){
     #bars{width:152px;top:calc(132px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));padding:6px 8px}
     #banner{top:47%;font-size:26px}
     #timer{font-size:28px} #timerWrap{padding:1px 13px} #phaseLabel{font-size:10.5px}
-    #objective{font-size:12.5px;max-width:calc(100vw - 118px);margin-right:54px}
+    #objective{font-size:12px;max-width:calc(100vw - 118px);margin-right:54px;flex-wrap:wrap;row-gap:2px;border-radius:16px}
+    #objCheck.sub{border-left:none;padding-left:0}
     #callBtn{top:calc(334px + env(safe-area-inset-top,0px));font-size:14px;padding:8px 16px;min-height:44px}
     #hearts{right:calc(10px + env(safe-area-inset-right,0px));font-size:17px;top:calc(108px + env(safe-area-inset-top,0px))}
     #distWrap{width:56vw;bottom:calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -271,7 +281,8 @@ if(location.protocol==="http:"||location.protocol==="https:"){
     #timer{font-size:28px}
     #timerWrap{padding:0 15px;border-radius:14px}
     #phaseLabel{font-size:11px}
-    #objective{font-size:13px;max-width:min(480px,calc(100vw - 470px));margin-right:0}
+    #objective{font-size:11.5px;max-width:min(580px,calc(100vw - 384px));margin-right:0}
+    #objCheck.sub{font-size:10.5px} .chk{font-size:10px}
     #hearts{top:calc(13px + env(safe-area-inset-top,0px));right:calc(120px + env(safe-area-inset-right,0px));font-size:20px}
     #powerBadge{top:calc(192px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));right:auto}
     #pauseBtn{right:calc(64px + env(safe-area-inset-right,0px))}
@@ -342,9 +353,9 @@ if(location.protocol==="http:"||location.protocol==="https:"){
     #timer{font-size:23px}
     #timerWrap{padding:0 12px;border-radius:12px;gap:7px}
     #phaseLabel{font-size:10px}
-    #objective{font-size:12.5px;padding:3px 11px 4px;max-width:min(440px,calc(100vw - 440px))}
-    .chk{font-size:10.5px;padding:0 7px}
-    #objCheck.sub{font-size:10.5px}
+    #objective{font-size:11px;padding:2px 10px 3px;max-width:min(540px,calc(100vw - 332px))}
+    .chk{font-size:9.5px;padding:0 6px}
+    #objCheck.sub{font-size:10px}
     .edgeArrow{font-size:17px;padding:3px 8px 3px 6px}
     #hintBubble{font-size:13.5px;padding:6px 10px;max-width:235px}
     #hearts{top:calc(10px + env(safe-area-inset-top,0px));right:calc(106px + env(safe-area-inset-right,0px));font-size:17px}
@@ -372,8 +383,8 @@ if(location.protocol==="http:"||location.protocol==="https:"){
     #distWrap .lbl{font-size:9.5px}
     #distTrack{height:8px} #distEle{font-size:16px}
     #saduniBtn{bottom:calc(52px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));font-size:17px;padding:9px 22px;min-height:48px}
-    /* mission mode, short screen: objective + interact stay big and clear */
-    #hud.mission #objective{font-size:15px;padding:6px 15px;max-width:min(580px,calc(100vw - 230px))}
+    /* mission mode, short screen: objective stays a clear slim pill */
+    #hud.mission #objective{font-size:13px;padding:3px 14px 4px;max-width:min(580px,calc(100vw - 230px))}
     #hud.mission #hearts{top:calc(50px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));font-size:18px}
     #hud.mission #banner{top:26%}
     #interactBtn{width:160px;min-height:76px;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border-radius:26px}
@@ -464,7 +475,7 @@ if(location.protocol==="http:"||location.protocol==="https:"){
     </div>
     <div id="topbar">
       <div id="timerWrap"><span id="phaseLabel">🌙 සූදානම් වෙන්න</span><span id="timer">1:00</span></div>
-      <div id="objective"><div id="objMain">🌙 සූදානම් වෙන්න! ගම්මු ඇහැරවන්න, පන්දම පත්තු කරන්න</div><div id="objCheck"></div></div>
+      <div id="objective"><div id="objMain">🌙 සූදානම් වෙන්න!</div><div id="objCheck"></div></div>
     </div>
     <div id="hearts">❤️❤️❤️</div>
     <div id="powerBadge">💗 සදුනි වෙනුවෙන්!</div>
@@ -1942,68 +1953,83 @@ function endGame(won,reason){
     $("endScreen").classList.remove("hidden");
   }, won?1600:900);
 }
-/* Main-gameplay objective line: always visible, specific to the
-   moment, wraps instead of truncating. Prep shows a tick checklist;
-   drive shows the goal plus the next action. Called every frame
-   from updateHUD, but only writes the DOM when something changed. */
+/* Main-gameplay objective pill: always visible but ONE slim line
+   under the timer so it never covers the centre of the game.
+   Prep: short main + tiny tick chips on the same line. Drive:
+   goal + short next action on the same line. Texts stay short
+   on purpose — the pill must fit between the bars and hearts.
+   Called every frame from updateHUD, but only writes the DOM
+   when something changed; a changed instruction pops the pill
+   bigger for a moment, then it settles back slim. */
 function objectiveInfo(){
   var p=G.player, e=G.elephant;
   if(G.crush.inside) return {main:missionObjectiveText(),sub:"",cls:""};
   if(G.crush.fightT>=0)
-    return {main:"👊💗 සදුනි වෙනුවෙන් — සටන් කරන්න! බය වැඩි වෙනවා!",sub:"",cls:"good"};
+    return {main:"👊💗 සදුනි වෙනුවෙන් සටන් කරන්න!",sub:"",cls:"good"};
   if(G.phase==="prep"){
     var awake=awakeCount(), torch=!!p.torchLit;
     var oil=G.oils.some(function(o){ return o.taken; });
     function chk(done,label){
       return '<span class="chk'+(done?" done":"")+'">'+(done?"✓":"○")+" "+label+"</span>";
     }
-    var main=(awake>=6&&torch) ? "✅ සූදානම්! අලියා එනවා…"
-      : awake>=6 ? "🔥 ගිනි මැලෙන් පන්දම පත්තු කරන්න!"
-      : "🌙 සූදානම් වෙන්න! ගම්මු ඇහැරවන්න, පන්දම පත්තු කරන්න";
+    var main=(awake>=6&&torch) ? "✅ සූදානම්!"
+      : awake>=6 ? "🔥 පන්දම පත්තු කරන්න!"
+      : "🌙 සූදානම් වෙන්න!";
     return {main:main,cls:"",
-      chips:chk(awake>=6,"ගම්මු ඇහැරවන්න "+awake+"/6")+
-            chk(torch,"පන්දම පත්තු කරන්න")+chk(oil,"තෙල් එකතු කරන්න")};
+      chips:chk(awake>=6,"ඇහැරවන්න "+awake+"/6")+
+            chk(torch,"පන්දම පත්තු")+chk(oil,"තෙල් ගන්න")};
   }
   if(G.crush.powerT>0)
-    return {main:"💗 සදුනි වෙනුවෙන් බලය! අලියා ළඟට යන්න!",
-      sub:"එයා ළඟ රෝස පාට සදුනි වෙනුවෙන් බොත්තම ඔබන්න!",cls:"good"};
+    return {main:"💗 සදුනි බලය! අලියා ළඟට යන්න!",
+      sub:"රෝස බොත්තම ඔබන්න!",cls:"good"};
   var danger=e.state==="warn"||e.state==="charge"||G.anger>=85;
   if(danger&&!p.hidden)
     return {main:"⚠️ අලියාට තරහ ගිහින් — හැංගෙන්න!",
-      sub:"🌳 ගහට නගින්න · 🏠 ගෙදරට දුවන්න · 🌿 තණකොළවල මැරුණා වගේ ඉන්න",cls:"danger"};
+      sub:"🌳 ගහ · 🏠 ගෙදර · 🌿 තණකොළ",cls:"danger"};
   if(danger&&p.hidden)
-    return {main:"🙈 ඔයා හැංගිලා — නිශ්ශබ්දව ඉන්න!",
-      sub:"තරහ අඩු වෙනකම් ඉඳලා එළියට එන්න",cls:"danger"};
+    return {main:"🙈 හැංගිලා — නිශ්ශබ්දව ඉන්න!",
+      sub:"තරහ අඩු වෙනකම් ඉන්න",cls:"danger"};
   if(G.crush.broken&&G.crush.mission==="open")
     return {main:"❗ සදුනිගේ ගෙදර කැඩිලා — ඇතුළට යන්න! 💗",
-      sub:"රෝස පාට ගෙදර දොරට ගිහින්, ඇතුළට යන්න ඔබන්න",cls:"good"};
+      sub:"රෝස දොරට යන්න",cls:"good"};
   if(G.fear>=70)
-    return {main:"😱 එයා බය වෙලා — බැන බැන දොරටුවට තල්ලු කරන්න!",
-      sub:"බය 70+ තියාගන්න — 🌳 කැලේ දොරටුව ඊතලය පස්සේ යන්න",cls:"good"};
+    return {main:"😱 බය වෙලා — දොරටුවට තල්ලු කරන්න!",
+      sub:"බය 70+ තියාගන්න",cls:"good"};
   if(!e.entered)
-    return {main:"🐘 අලියාව කැලේ දොරටුවට එළවන්න →",
-      sub:"එයා ඇතුළට එනවා — ළඟට ගිහින් බනින්න ඔබන්න!",cls:""};
+    return {main:"🐘 කැලේ දොරටුවට එළවන්න →",
+      sub:"ළඟට ගිහින් බනින්න ඔබන්න!",cls:""};
   if(p.hidden)
-    return {main:"🐘 අලියාව කැලේ දොරටුවට එළවන්න →",
-      sub:"ඔයා හැංගිලා — බනින්න එළියට එන්න!",cls:""};
+    return {main:"🐘 කැලේ දොරටුවට එළවන්න →",
+      sub:"බනින්න එළියට එන්න!",cls:""};
   if(dist(p,e)<280)
-    return {main:"🐘 අලියාව කැලේ දොරටුවට එළවන්න →",
-      sub:"📣 ළඟයි — බනින්න ඔබන්න! බය 70+ = පස්සට යනවා",cls:""};
-  return {main:"🐘 අලියාව කැලේ දොරටුවට එළවන්න →",
-    sub:"අලියා ළඟට ගිහින් බනින්න ඔබන්න (තරහ ගැන බලාගෙන!)",cls:""};
+    return {main:"🐘 කැලේ දොරටුවට එළවන්න →",
+      sub:"📣 බනින්න ඔබන්න! බය 70+ = පස්සට",cls:""};
+  return {main:"🐘 කැලේ දොරටුවට එළවන්න →",
+    sub:"ළඟට ගිහින් බනින්න ඔබන්න",cls:""};
 }
+var objPopTimer=null;
 function updateObjective(){
   if(!G) return;
   var info=objectiveInfo();
   var key=info.main+"|"+(info.chips||info.sub||"")+"|"+info.cls;
   if(hudCache.objKey===key) return;
+  var mainChanged=hudCache.objMain!==undefined&&hudCache.objMain!==info.main;
   hudCache.objKey=key;
+  hudCache.objMain=info.main;
   $("objMain").textContent=info.main;
   var chk=$("objCheck");
   if(info.chips){ chk.innerHTML=info.chips; chk.className="show"; }
   else if(info.sub){ chk.textContent=info.sub; chk.className="show sub"; }
   else { chk.textContent=""; chk.className=""; }
-  $("objective").className=info.cls||"";
+  var obj=$("objective");
+  obj.className=info.cls||"";
+  /* New instruction (phase/state change, not a tick count): pop
+     the pill bigger briefly so it is noticed, then shrink slim. */
+  if(mainChanged){
+    obj.classList.add("pop");
+    if(objPopTimer) clearTimeout(objPopTimer);
+    objPopTimer=setTimeout(function(){ obj.classList.remove("pop"); },2600);
+  }
 }
 
 /* ---------------- Update ---------------- */
