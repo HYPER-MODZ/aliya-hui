@@ -3890,228 +3890,9 @@ function drawPondMist(t,cam){
   ctx.globalAlpha=1;
 }
 
-/* foreground layer: dark grass / fence / stones along the
-   bottom of the screen, scrolling faster than the world so
-   the village gains real depth. One baked tile, repeated. */
-var fgTile=null;
-function foregroundTile(){
-  if(fgTile) return fgTile;
-  fgTile=bakeSprite(0,0,520,76,BAKE.sprite,function(){
-    var rnd=seededRng(20261224);
-    var band=ctx.createLinearGradient(0,30,0,76);
-    band.addColorStop(0,"rgba(7,20,13,0.88)");
-    band.addColorStop(0.4,"rgba(5,15,10,0.97)");
-    band.addColorStop(1,"rgba(3,9,6,1)");
-    ctx.fillStyle=band; ctx.fillRect(0,32,520,44);
-    ctx.strokeStyle="#0d2417"; ctx.lineWidth=5; ctx.lineCap="round";
-    [34,50].forEach(function(ry){
-      ctx.beginPath(); ctx.moveTo(-4,ry); ctx.lineTo(524,ry); ctx.stroke(); });
-    ctx.strokeStyle="rgba(110,160,120,0.30)"; ctx.lineWidth=1.6;
-    ctx.beginPath(); ctx.moveTo(-4,31.6); ctx.lineTo(524,31.6); ctx.stroke();
-    for(var px=18;px<540;px+=86){
-      ctx.fillStyle="#0a1e13"; ctx.fillRect(px,13,9,63);
-      ctx.fillStyle="#12301e"; ctx.fillRect(px,13,9,4);
-    }
-    for(var i=0;i<110;i++){
-      var bx=rnd()*520, bh=24+rnd()*40, lean=(rnd()-0.5)*15;
-      ctx.strokeStyle=i%4===0?"#17452a":"#0e2c1a";
-      ctx.lineWidth=2.6+rnd()*1.6; ctx.lineCap="round";
-      [-520,0,520].forEach(function(off){
-        ctx.beginPath(); ctx.moveTo(bx+off,77);
-        ctx.quadraticCurveTo(bx+off+lean*0.4,77-bh*0.6,bx+off+lean,77-bh);
-        ctx.stroke();
-      });
-    }
-    for(i=0;i<14;i++){
-      ctx.fillStyle=i%2?"#12291b":"#0c2013";
-      ellipse(rnd()*520,66+rnd()*9,7+rnd()*11,3.6+rnd()*3); ctx.fill();
-    }
-    for(i=0;i<7;i++){ /* broad banana-like leaves */
-      ctx.save();
-      ctx.translate(rnd()*520,74); ctx.rotate((rnd()-0.5)*1.5);
-      ctx.fillStyle="#0f2f1c"; ellipse(0,-15,6.5,17); ctx.fill();
-      ctx.restore();
-    }
-  });
-  return fgTile;
-}
-function drawForeground(cam,t){
-  if(bgLevel()<1) return;
-  var tile=foregroundTile(), tw=520;
-  var off=-(((cam.x*VIEW*1.32)%tw)+tw)%tw;
-  var yBase=H-63+clamp((cam.y-510)*0.015,-4,8);
-  for(var x=off;x<W;x+=tw) ctx.drawImage(tile.cv,x,yBase,tw,76);
-}
-
-/* Far horizon strip along the top of the screen: the ground
-   image always covers the whole view, so the sky/moon/backdrop
-   behind the world are never seen in play. This strip is the
-   visible far layer instead — moonlit mountains, distant
-   temple lights, palm silhouettes, stars, the moon with a
-   slow cloud crossing it, and an occasional shooting star.
-   It grows as the camera heads north and fades away in the
-   south of the village. Parallax: mountains slowest, palms
-   fastest, everything slower than the world. */
-var cloudSpr=null;
-function cloudSprite(){
-  if(!cloudSpr){
-    cloudSpr=bakeSprite(0,0,340,120,1,function(){
-      [[170,66,150,34],[110,54,96,28],[232,52,104,30],[170,42,88,24],
-       [84,72,66,20],[258,72,70,21]].forEach(function(p){
-        ctx.fillStyle="rgba(16,24,48,0.60)";
-        ellipse(p[0],p[1],p[2]*0.62,p[3]); ctx.fill();
-      });
-      [[150,40,84,17],[222,38,70,15]].forEach(function(p){
-        ctx.fillStyle="rgba(130,160,220,0.16)";
-        ellipse(p[0],p[1],p[2]*0.62,p[3]); ctx.fill();
-      });
-    });
-  }
-  return cloudSpr;
-}
-function drawFarHorizon(cam,t,dawn){
-  if(bgLevel()<1) return;
-  var hgt=clamp((600-cam.y)*0.34,0,100);
-  if(hgt<10) return;
-  var fade=clamp(hgt/48,0,1);
-  /* night-sky band fading into mist at its lower edge */
-  var band=cachedGrad("hz"+Math.round(hgt/4)+(dawn?1:0),function(){
-    var g=ctx.createLinearGradient(0,0,0,hgt+40);
-    g.addColorStop(0,dawn?"rgba(46,58,96,0.94)":"rgba(6,11,30,0.94)");
-    g.addColorStop(Math.max(0.05,hgt/(hgt+40)),
-      dawn?"rgba(90,70,80,0.72)":"rgba(11,24,52,0.78)");
-    g.addColorStop(1,"rgba(16,32,58,0)");
-    return g; });
-  ctx.fillStyle=band; ctx.fillRect(0,0,W,hgt+26);
-  /* stars, slowest drift */
-  ctx.fillStyle="#ffffff";
-  var starN=bgLevel()===2?26:16;
-  for(var si=0;si<starN;si++){
-    var sx=((si*197-cam.x*VIEW*0.05)%(W+40)+(W+40))%(W+40)-20;
-    var sy=4+((si*53)%Math.max(12,hgt*0.62));
-    ctx.globalAlpha=fade*(0.25+0.6*Math.abs(Math.sin(t*0.9+si*2.7)))*(1-dawn*0.8);
-    ctx.fillRect(sx,sy,2,2);
-  }
-  ctx.globalAlpha=1;
-  /* shooting star now and then (High) */
-  if(bgLevel()===2&&hgt>36&&dawn<=0.5){
-    var cyc=19, idx=Math.floor(t/cyc), ph=t-idx*cyc;
-    if(ph<1.1){
-      var r=Math.abs(Math.sin(idx*127.1)*43758.5453)%1;
-      var prog=ph/1.1;
-      var hx=W*(0.12+0.5*r)+prog*185, hy=12+((r*7)%1)*hgt*0.4+prog*hgt*0.42;
-      var grad=ctx.createLinearGradient(hx,hy,hx-92,hy-hgt*0.2);
-      grad.addColorStop(0,"rgba(255,255,255,"+(0.85*Math.sin(Math.PI*prog)*fade)+")");
-      grad.addColorStop(1,"rgba(170,205,255,0)");
-      ctx.strokeStyle=grad; ctx.lineWidth=2.6; ctx.lineCap="round";
-      ctx.beginPath(); ctx.moveTo(hx,hy); ctx.lineTo(hx-92,hy-hgt*0.2); ctx.stroke();
-    }
-  }
-  /* the moon, and the slow cloud that crosses it */
-  if(hgt>30){
-    var moonX=W-86-(cam.x-840)*VIEW*0.05, moonY=Math.min(50,hgt*0.52);
-    ctx.globalAlpha=fade;
-    drawGlow(moonX,moonY,58,58,0.5*(1-dawn*0.5));
-    ctx.fillStyle=dawn?"#ffb03d":"#fdf6d8";
-    ellipse(moonX,moonY,20,20); ctx.fill();
-    ctx.fillStyle="rgba(200,185,140,0.8)";
-    ellipse(moonX-6,moonY-4,4,4); ctx.fill();
-    ellipse(moonX+7,moonY+6,3.2,3.2); ctx.fill();
-    ctx.globalAlpha=1;
-    var cyc2=110, cph=((t+38)%cyc2)/cyc2;
-    ctx.globalAlpha=(dawn?0.4:0.8)*fade;
-    ctx.drawImage(cloudSprite().cv,-330+cph*(W+660),-8+Math.sin(t*0.05)*5,300,104);
-    if(bgLevel()===2){
-      var cph2=((t+83)%cyc2)/cyc2;
-      ctx.globalAlpha=(dawn?0.26:0.42)*fade;
-      ctx.drawImage(cloudSprite().cv,-240+cph2*(W+480),20+Math.cos(t*0.04)*4,200,70);
-    }
-    ctx.globalAlpha=1;
-  }
-  /* far mountain ridge, slowest parallax */
-  ctx.fillStyle=dawn?"#35466e":"#0a1a33";
-  ctx.beginPath(); ctx.moveTo(-20,hgt+24);
-  for(var mx=-20;mx<=W+64;mx+=64){
-    var mwx=mx/VIEW+cam.x*0.12;
-    var my=hgt*0.96-Math.pow(Math.abs(Math.sin(mwx*0.0038+1.7)),1.4)*hgt*0.52
-      -Math.sin(mwx*0.011)*hgt*0.08;
-    ctx.lineTo(mx,my);
-  }
-  ctx.lineTo(W+20,hgt+24); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle="rgba(165,195,255,0.22)"; ctx.lineWidth=1.8;
-  ctx.beginPath();
-  for(mx=-20;mx<=W+64;mx+=64){
-    mwx=mx/VIEW+cam.x*0.12;
-    my=hgt*0.96-Math.pow(Math.abs(Math.sin(mwx*0.0038+1.7)),1.4)*hgt*0.52
-      -Math.sin(mwx*0.011)*hgt*0.08;
-    if(mx===-20) ctx.moveTo(mx,my); else ctx.lineTo(mx,my);
-  }
-  ctx.stroke();
-  /* distant temple on the far hill, tiny warm lights */
-  var txp=W/2+(1180-cam.x)*VIEW*0.16, typ=hgt*0.78, tsc=clamp(hgt/88,0.45,1);
-  if(txp>-90&&txp<W+90&&hgt>26){
-    ctx.fillStyle=dawn?"#2c3a5e":"#0d2138";
-    ctx.beginPath(); ctx.ellipse(txp,typ,30*tsc,24*tsc,0,Math.PI,0);
-    ctx.closePath(); ctx.fill();
-    ctx.fillRect(txp-36*tsc,typ,72*tsc,7*tsc);
-    ctx.beginPath(); ctx.moveTo(txp-5*tsc,typ-22*tsc);
-    ctx.lineTo(txp,typ-46*tsc); ctx.lineTo(txp+5*tsc,typ-22*tsc);
-    ctx.closePath(); ctx.fill();
-    for(var ti=0;ti<6;ti++){
-      ctx.globalAlpha=fade*(0.45+0.5*Math.abs(Math.sin(t*2.6+ti*1.9)));
-      ctx.fillStyle="#ffd76a";
-      ellipse(txp+(ti-2.5)*10.8*tsc,typ+11*tsc,2.1,2.1); ctx.fill();
-    }
-    ctx.globalAlpha=fade*(0.5+0.5*Math.sin(t*3.4));
-    ellipse(txp,typ-49*tsc,2.4,2.4); ctx.fill();
-    ctx.globalAlpha=1;
-  }
-  /* near jungle hill, faster parallax */
-  ctx.fillStyle=dawn?"#24334e":"#0d2440";
-  ctx.beginPath(); ctx.moveTo(-20,hgt+26);
-  for(var nx=-20;nx<=W+52;nx+=52){
-    var nwx=nx/VIEW+cam.x*0.34;
-    var ny=hgt+8-Math.abs(Math.sin(nwx*0.006+2.4))*hgt*0.3
-      -Math.sin(nwx*0.017)*hgt*0.07;
-    ctx.lineTo(nx,ny);
-    ctx.arc(nx+26,ny+3,23+((nwx*7)%11),Math.PI,0);
-  }
-  ctx.lineTo(W+20,hgt+26); ctx.closePath(); ctx.fill();
-  /* far village window lights twinkling in the hills */
-  for(var vi=0;vi<(bgLevel()===2?12:8);vi++){
-    var vlx=((vi*173-cam.x*VIEW*0.3)%(W+80)+(W+80))%(W+80)-40;
-    var vly=hgt*0.72+((vi*37)%Math.max(8,hgt*0.24));
-    ctx.globalAlpha=fade*(0.3+0.55*Math.abs(Math.sin(t*1.8+vi*2.4)));
-    ctx.fillStyle=vi%4===0?"#ffb03d":"#ffd76a";
-    ctx.fillRect(vlx,vly,2.6,2.6);
-  }
-  ctx.globalAlpha=1;
-  /* palm silhouettes on the near hill */
-  ctx.strokeStyle=dawn?"#1d2c44":"#0a2018"; ctx.lineCap="round";
-  for(var pi2=0;pi2<(hgt>34?(bgLevel()===2?4:2):0);pi2++){
-    var pxx=((pi2*431+120-cam.x*VIEW*0.55)%(W+320)+(W+320))%(W+320)-160;
-    var ph2=hgt*(0.62+((pi2*29)%30)/90), pbase=hgt+12;
-    ctx.lineWidth=4.2;
-    ctx.beginPath(); ctx.moveTo(pxx,pbase);
-    ctx.quadraticCurveTo(pxx+6,pbase-ph2*0.6,pxx+13,pbase-ph2); ctx.stroke();
-    ctx.lineWidth=2.7;
-    for(var fr=0;fr<6;fr++){
-      var fa=-Math.PI*0.92+fr*0.34+Math.sin(t*1.2+pi2+fr)*0.03*Q.sway;
-      ctx.beginPath(); ctx.moveTo(pxx+13,pbase-ph2);
-      ctx.quadraticCurveTo(pxx+13+Math.cos(fa)*22,pbase-ph2+Math.sin(fa)*18-6,
-        pxx+13+Math.cos(fa)*35,pbase-ph2+Math.sin(fa)*27+8);
-      ctx.stroke();
-    }
-  }
-  /* mist where the hills meet the village */
-  var mist=cachedGrad("hzm"+Math.round(hgt/4),function(){
-    var g=ctx.createLinearGradient(0,hgt*0.55,0,hgt+42);
-    g.addColorStop(0,"rgba(190,215,255,0)");
-    g.addColorStop(0.62,"rgba(190,215,255,0.13)");
-    g.addColorStop(1,"rgba(190,215,255,0)");
-    return g; });
-  ctx.fillStyle=mist; ctx.fillRect(0,hgt*0.55,W,hgt*0.45+42);
-}
+/* Top sky/moon horizon strip and bottom grass/fence foreground
+   removed 2026-12-24 at Lakshitha's request: both covered the
+   game view on his phone. All other background upgrades stay. */
 
 /* ground shadow that stretches away from the nearest light
    (player torch, or the fire pit for the hero himself) */
@@ -4138,7 +3919,7 @@ function invalidateSprites(){
   houses.concat(bananaTrees,decorTrees,climbTrees,forestTrees,grassPatches,
     decoBananaTrees,villageProps)
     .forEach(function(o){ o._spr=null; });
-  gateSpr=null; templeSpr=null; fireSpr=null; fgTile=null; cloudSpr=null;
+  gateSpr=null; templeSpr=null; fireSpr=null;
   interiorSpr=null; interiorSprKey="";
   groundCv=null; bgSpr=null; bgKey=""; overlayCv=null; overlayKey="";
   faceSprCache={};
@@ -4161,8 +3942,6 @@ function prewarmSprites(){
   if(Q.bg>0){ /* background-upgrade sprites, baked ahead like the rest */
     villageProps.forEach(function(p){ jobs.push(function(){ drawPropSpr(p); }); });
     decoBananaTrees.forEach(function(b){ jobs.push(function(){ drawBananaSpr(b,0); }); });
-    jobs.push(function(){ foregroundTile(); });
-    jobs.push(function(){ cloudSprite(); });
   }
   /* prewarm draws overlays too — run them on a throwaway context */
   var scratch=document.createElement("canvas"); scratch.width=scratch.height=4;
@@ -5382,8 +5161,6 @@ function draw(t){
     var fake={cam:{x:640+Math.sin(t*0.08)*180,y:520}};
     drawBackdrop(t,fake.cam,dawn);
     drawWorld(t,fake,true);
-    drawFarHorizon(fake.cam,t,dawn);
-    drawForeground(fake.cam,t);
     return;
   }
   if(G.crush.inside&&G.crush.cineT<0){ drawInterior(t); }
@@ -5392,8 +5169,6 @@ function draw(t){
     drawWorld(t,G,false);
     /* moonlight wash + vignette (cached overlay, cheap on low-end phones) */
     ctx.drawImage(nightOverlay(),0,0,W,H);
-    drawFarHorizon(G.cam,t,dawn);
-    drawForeground(G.cam,t);
   }
   if(G.caughtFlash>0){ ctx.fillStyle="rgba(255,40,30,"+(G.caughtFlash*0.45)+")"; ctx.fillRect(0,0,W,H); }
   if(G.crush.explodeT>=0) drawExplosion(t);
