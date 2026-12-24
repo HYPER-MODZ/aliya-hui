@@ -219,6 +219,14 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   /* ---------- ABOUT ME (Lakshitha + contact links) ---------- */
   #aboutBtn{background:linear-gradient(135deg,#5e35b1,#ad1457);border-color:#ff9db0;box-shadow:0 6px 0 #2a0a3a;text-align:center}
   #aboutBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #2a0a3a;filter:brightness(1.2)}
+  /* ---------- Download APK (WEB VERSION ONLY, Lakshitha 2026-12-24) ----------
+     Web players can grab the Android APK and play fully offline.
+     Inside the APK itself (file://, html.apkMode) the button is
+     hidden completely — they already have the app. The APK file
+     sits beside index.html on the web host (Vercel). */
+  #apkBtn{background:linear-gradient(135deg,#2e7d32,#00897b);border-color:#a7e8a0;box-shadow:0 6px 0 #0b3d1e;text-align:center;text-decoration:none}
+  #apkBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #0b3d1e;filter:brightness(1.2)}
+  html.apkMode #apkBtn{display:none!important}
   #aboutScreen{position:absolute;inset:0;z-index:36;display:none;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 0%,#2a145e,#050a1e 70%)}
   #aboutScreen.show{display:block}
   /* Same finger-scroll fix as the guide: every child allows pan-y so a
@@ -245,7 +253,7 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   .contactRow .dHeart{flex:none;font-size:38px;line-height:1;filter:drop-shadow(0 3px 5px #000a)}
   @media (orientation:landscape) and (max-height:520px){
     /* START / HOW TO PLAY / ABOUT ME stack compact on phone landscape */
-    #startScreen #howBtn,#startScreen #aboutBtn{padding:5px 13px;min-height:38px}
+    #startScreen #howBtn,#startScreen #aboutBtn,#startScreen #apkBtn{padding:5px 13px;min-height:38px}
     .aboutArt{width:min(150px,40vw)}
     .contactRow{min-height:64px;padding:9px 14px;margin:9px 0}
     .contactRow svg{width:44px;height:44px}
@@ -355,6 +363,27 @@ if(location.protocol==="http:"||location.protocol==="https:"){
     .moonRow{font-size:13px;line-height:1} h1{font-size:27px} .sub{margin-bottom:1px;font-size:11.5px}
     .castStrip{gap:1px;margin-bottom:1px} .castStrip img{height:25px} .castV{width:14px;height:22px} .castGirl{width:14px;height:22px}
     .overlay{padding:8px 10px calc(72px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    /* Start card is taller than a portrait phone (APK button added
+       2026-12-24): block layout + real bottom margin so the last
+       rows (Sound / credit) always scroll clear of the phone's
+       bottom bar — flex centering + container padding-bottom can
+       leave them trapped under it. */
+    #startScreen{display:block;padding-bottom:8px}
+    #startScreen .card{margin:0 auto calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    /* Compact enough that the whole card (incl. Sound row) fits
+       above the phone's bottom bar on first paint in portrait. */
+    #startScreen h1{font-size:24px}
+    #startScreen .castStrip img{height:20px} #startScreen .castV{height:18px} #startScreen .castGirl{height:18px}
+    #startScreen .gfxBox{margin-top:5px;padding:6px 9px}
+    #startScreen .gfxTitle{font-size:12.5px;margin-bottom:4px}
+    #startScreen .gfxBtn{min-height:42px;padding:4px 6px}
+    #startScreen .story{font-size:10.5px;line-height:1.15}
+    #startScreen .modeBtn{padding:4px 12px;margin:3px 0;min-height:38px}
+    #startScreen .modeBtn b{font-size:14.5px}
+    #startScreen #apkBtn b{font-size:14px}
+    #startScreen .rowBtns{margin-top:4px}
+    #startScreen .ghostBtn{min-height:34px;padding:4px 16px}
+    #startScreen .credit.small{margin-top:4px;font-size:11.5px}
     .story{font-size:11px;line-height:1.2;margin-bottom:3px}
     .modeBtn{padding:5px 13px;margin:3px 0;min-height:40px} .modeBtn b{font-size:15px} .modeBtn small{font-size:10.5px}
     .how{display:none}
@@ -650,6 +679,7 @@ if(location.protocol==="http:"||location.protocol==="https:"){
       </div>
       <button class="modeBtn" id="howBtn"><b>📖 HOW TO PLAY</b><small>Step by step guide with pictures — සිංහලෙන්</small></button>
       <button class="modeBtn" id="aboutBtn"><b>👤 ABOUT ME</b><small>Made by Hyper Mod (Lakshitha &lt;3) — contact me</small></button>
+      <a class="modeBtn" id="apkBtn" href="aliya-hui-v1.6.apk" download><b>📱 Play fully offline — Download APK</b><small>Android only · v1.6 · ~5.3 MB · no internet needed after install</small></a>
       <div class="how">
         <b>🕹️ Move:</b> left joystick (or WASD / arrows)<br>
         <b>📣 Scold:</b> BIG fear — this is how you win! Every scold shakes it, and after 2–3 scolds it walks to a different place (not every scold!): Fear under 70 it pushes INTO the village, Fear 70+ it retreats to the forest! But anger goes up, and at 100 it charges at people!<br>
