@@ -216,6 +216,40 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   /* ---------- HOW TO PLAY guide (Sinhala, step by step) ---------- */
   #howBtn{background:linear-gradient(135deg,#1565c0,#00838f);border-color:#8be9ff;box-shadow:0 6px 0 #062a4a;text-align:center}
   #howBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #062a4a;filter:brightness(1.2)}
+  /* ---------- ABOUT ME (Lakshitha + contact links) ---------- */
+  #aboutBtn{background:linear-gradient(135deg,#5e35b1,#ad1457);border-color:#ff9db0;box-shadow:0 6px 0 #2a0a3a;text-align:center}
+  #aboutBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #2a0a3a;filter:brightness(1.2)}
+  #aboutScreen{position:absolute;inset:0;z-index:36;display:none;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 0%,#2a145e,#050a1e 70%)}
+  #aboutScreen.show{display:block}
+  /* Same finger-scroll fix as the guide: every child allows pan-y so a
+     finger starting on artwork/text/cards still scrolls the panel;
+     artwork passes touches to the scroller, contact links still tap. */
+  #aboutScreen .guideHead,#aboutScreen .guideBody,#aboutScreen .guideBody *{touch-action:pan-y}
+  #aboutScreen img{pointer-events:none}
+  .aboutBody{width:min(560px,96vw)}
+  .aboutArt{display:block;width:min(230px,58vw);margin:2px auto 4px;border-radius:20px;box-shadow:0 14px 40px #000c,0 0 0 3px #d9a441}
+  .aboutName{margin:8px 0 0;text-align:center;font-size:clamp(34px,8vw,46px);font-weight:900;color:#ffd76a;text-shadow:0 3px 0 #9a4d00,0 6px 22px #000;line-height:1.15}
+  .aboutMade{margin:2px 0 4px;text-align:center;font-size:16px;font-weight:800;color:#bcd6ff}
+  .aboutMade b{color:#ffd76a}
+  .aboutTap{margin:10px 0 12px;text-align:center;font-size:15px;font-weight:800;color:#e8efff}
+  .contactRow{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:#0d173de8;border:2.5px solid #ffd76a44;border-radius:20px;padding:12px 16px;margin:12px 0;box-shadow:0 10px 30px #0009;min-height:76px}
+  .contactRow:active{transform:translateY(2px);filter:brightness(1.25)}
+  .contactRow svg{flex:none;width:52px;height:52px;filter:drop-shadow(0 3px 5px #000a)}
+  .contactRow .cTxt{flex:1;min-width:0;text-align:left}
+  .contactRow b{display:block;font-size:19px;font-weight:900;line-height:1.25}
+  .contactRow small{display:block;font-size:16px;font-weight:800;color:#bcd6ff;line-height:1.35;overflow-wrap:anywhere}
+  .contactRow .go{flex:none;font-size:30px;font-weight:900;color:#ffd76a;line-height:1}
+  .contactRow.wa{border-color:#25d36688} .contactRow.fb{border-color:#4d9fff88} .contactRow.ig{border-color:#ff9db088}
+  .contactRow.donate{background:linear-gradient(160deg,#4a0d2ee8,#2a0a3ae8);border-color:#ff9db0}
+  .contactRow.donate b{font-size:17.5px}
+  .contactRow .dHeart{flex:none;font-size:38px;line-height:1;filter:drop-shadow(0 3px 5px #000a)}
+  @media (orientation:landscape) and (max-height:520px){
+    /* START / HOW TO PLAY / ABOUT ME stack compact on phone landscape */
+    #startScreen #howBtn,#startScreen #aboutBtn{padding:5px 13px;min-height:38px}
+    .aboutArt{width:min(150px,40vw)}
+    .contactRow{min-height:64px;padding:9px 14px;margin:9px 0}
+    .contactRow svg{width:44px;height:44px}
+  }
   #guideScreen{position:absolute;inset:0;z-index:35;display:none;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 0%,#1a2c66,#050a1e 70%)}
   #guideScreen.show{display:block}
   /* Every child must also allow vertical panning: html/body carry
@@ -228,8 +262,8 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   .guideHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) 10px calc(14px + env(safe-area-inset-left,0px));background:#0a1230f2;border-bottom:3px solid #ffd76a66}
   .guideHead h2{margin:0;flex:1;font-size:clamp(21px,4.5vw,32px);font-weight:900;color:#ffd76a;text-shadow:0 2px 0 #9a4d00;line-height:1.2}
   .guideHead small{display:block;font-size:13px;font-weight:800;color:#bcd6ff;text-shadow:none;margin-top:2px}
-  #guideClose{flex:none;width:52px;height:52px;border-radius:50%;border:3px solid #ffd76a;background:linear-gradient(180deg,#ffb03d,#f07f13);color:#2a1500;font-size:24px;font-weight:900;box-shadow:0 4px 0 #9a4d00;touch-action:manipulation}
-  #guideClose:active{transform:translateY(3px);box-shadow:0 1px 0 #9a4d00}
+  #guideClose,#aboutClose{flex:none;width:52px;height:52px;border-radius:50%;border:3px solid #ffd76a;background:linear-gradient(180deg,#ffb03d,#f07f13);color:#2a1500;font-size:24px;font-weight:900;box-shadow:0 4px 0 #9a4d00;touch-action:manipulation}
+  #guideClose:active,#aboutClose:active{transform:translateY(3px);box-shadow:0 1px 0 #9a4d00}
   .guideBody{width:min(860px,96vw);margin:0 auto;padding:16px 4px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .guideHero{display:block;width:min(340px,72vw);margin:2px auto 6px;border-radius:20px;box-shadow:0 14px 40px #000c,0 0 0 3px #d9a441}
   .guideIntro{text-align:center;font-size:17px;font-weight:800;line-height:1.6;color:#e8efff;margin:8px auto 16px;max-width:640px}
@@ -269,8 +303,8 @@ if(location.protocol==="http:"||location.protocol==="https:"){
   .gShots2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .gStep.secret{grid-template-columns:350px 1fr}
   @media (max-width:640px){ .gStep.secret{grid-template-columns:1fr} }
-  #guideDone{display:block;margin:20px auto 4px;background:linear-gradient(180deg,#7be495,#2e7d32);color:#fff;border:3px solid #c9f5d2;border-radius:999px;font-size:20px;font-weight:900;padding:15px 36px;min-height:60px;box-shadow:0 5px 0 #14532d;touch-action:manipulation;text-shadow:0 1px 3px #0009}
-  #guideDone:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d}
+  #guideDone,#aboutDone{display:block;margin:20px auto 4px;background:linear-gradient(180deg,#7be495,#2e7d32);color:#fff;border:3px solid #c9f5d2;border-radius:999px;font-size:20px;font-weight:900;padding:15px 36px;min-height:60px;box-shadow:0 5px 0 #14532d;touch-action:manipulation;text-shadow:0 1px 3px #0009}
+  #guideDone:active,#aboutDone:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d}
   @media (max-width:640px){
     .gStep{grid-template-columns:1fr;gap:11px;padding:12px}
     .gPic{min-height:168px}
@@ -615,6 +649,7 @@ if(location.protocol==="http:"||location.protocol==="https:"){
         <button class="modeBtn" id="fsStartBtn">⛶ FULLSCREEN</button>
       </div>
       <button class="modeBtn" id="howBtn"><b>📖 HOW TO PLAY</b><small>Step by step guide with pictures — සිංහලෙන්</small></button>
+      <button class="modeBtn" id="aboutBtn"><b>👤 ABOUT ME</b><small>Made by Hyper Mod (Lakshitha &lt;3) — contact me</small></button>
       <div class="how">
         <b>🕹️ Move:</b> left joystick (or WASD / arrows)<br>
         <b>📣 Scold:</b> BIG fear — this is how you win! Every scold shakes it, and after 2–3 scolds it walks to a different place (not every scold!): Fear under 70 it pushes INTO the village, Fear 70+ it retreats to the forest! But anger goes up, and at 100 it charges at people!<br>
@@ -743,6 +778,36 @@ if(location.protocol==="http:"||location.protocol==="https:"){
       </div>
 
       <button id="guideDone">✅ තේරුණා! ආපහු යන්න</button>
+    </div>
+  </div>
+
+  <div id="aboutScreen" tabindex="0" role="dialog" aria-label="About Me — Lakshitha">
+    <div class="guideHead">
+      <h2>👤 ABOUT ME<small>Made by Hyper Mod (Lakshitha &lt;3)</small></h2>
+      <button id="aboutClose" aria-label="Close">✕</button>
+    </div>
+    <div class="guideBody aboutBody">
+      <img class="aboutArt" src="assets/aliya-hui-cover.webp" alt="Aliya Hui artwork — Doge elephant with a banana running from the torch villager" draggable="false">
+      <p class="aboutName">Lakshitha</p>
+      <p class="aboutMade">Made by <b>Hyper Mod</b> (Lakshitha &lt;3)</p>
+      <p class="aboutTap">👇 Tap a row to contact me</p>
+      <a class="contactRow wa" href="https://wa.me/94767043432" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Lakshitha on +94 76 704 3432">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#25d366"/><circle cx="24" cy="24" r="15.5" fill="none" stroke="#fff" stroke-width="3.2"/><path d="M33 36 L36.5 31.5" stroke="#25d366" stroke-width="4.5" stroke-linecap="round"/><path d="M36.5 31.5 L40.5 40.5 L33 36" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><g transform="translate(15.6 15.6) scale(.7)"><path fill="#fff" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></g></svg>
+        <span class="cTxt"><b>WhatsApp</b><small>+94 76 704 3432</small></span><span class="go" aria-hidden="true">›</span>
+      </a>
+      <a class="contactRow fb" href="https://www.facebook.com/share/1FffLTBv7e/" target="_blank" rel="noopener noreferrer" aria-label="Facebook — Lakshitha Shehara">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#1877f2"/><path fill="#fff" d="M31.5 47V28.5h5.2l.8-6h-6v-3.8c0-1.8.5-3 3.1-3h3.3V10.3c-.6-.1-2.5-.3-4.8-.3-4.7 0-8 2.9-8 8.2v4.3h-5.4v6h5.4V47z"/></svg>
+        <span class="cTxt"><b>Facebook</b><small>Lakshitha Shehara</small></span><span class="go" aria-hidden="true">›</span>
+      </a>
+      <a class="contactRow ig" href="https://www.instagram.com/i_hyper.editz/" target="_blank" rel="noopener noreferrer" aria-label="Instagram — @i_hyper.editz">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="13" fill="url(#igGrad)"/><rect x="11" y="11" width="26" height="26" rx="8" fill="none" stroke="#fff" stroke-width="3.4"/><circle cx="24" cy="24" r="6.4" fill="none" stroke="#fff" stroke-width="3.4"/><circle cx="33.6" cy="14.4" r="2.3" fill="#fff"/></svg>
+        <span class="cTxt"><b>Instagram</b><small>@i_hyper.editz</small></span><span class="go" aria-hidden="true">›</span>
+      </a>
+      <a class="contactRow donate" href="https://wa.me/94767043432" target="_blank" rel="noopener noreferrer" aria-label="Donate or support Lakshitha — contact on WhatsApp +94 76 704 3432">
+        <span class="dHeart" aria-hidden="true">❤️</span>
+        <span class="cTxt"><b>If you like to donate / support me, contact me:</b><small>WhatsApp +94 76 704 3432</small></span><span class="go" aria-hidden="true">›</span>
+      </a>
+      <button id="aboutDone">✅ ආපහු යන්න · Back</button>
     </div>
   </div>
 
@@ -1515,9 +1580,9 @@ document.addEventListener("pointerdown",function(e){
     advanceCinematic();
 });
 window.addEventListener("keydown",function(e){
-  /* Guide open: arrows / space / PageDown scroll the guide natively,
-     and no game action fires behind it (Escape closes, handled below). */
-  if($("guideScreen").classList.contains("show")) return;
+  /* Guide / About open: arrows / space / PageDown scroll the panel
+     natively, and no game action fires behind it (Escape closes). */
+  if($("guideScreen").classList.contains("show")||$("aboutScreen").classList.contains("show")) return;
   keys[e.key.toLowerCase()]=true;
   if(cineActive()&&(e.key===" "||e.key==="Enter")){ advanceCinematic(); return; }
   if(["arrowup","arrowdown","arrowleft","arrowright"," "].indexOf(e.key.toLowerCase())>=0) e.preventDefault();
@@ -1535,12 +1600,13 @@ window.addEventListener("keydown",function(e){
 });
 window.addEventListener("keyup",function(e){ keys[e.key.toLowerCase()]=false; });
 /* Stop the page itself scrolling / pull-to-refreshing under the game,
-   but NEVER block the scrollable panels: the HOW TO PLAY guide and the
+   but NEVER block the scrollable panels: the HOW TO PLAY guide, the
+   ABOUT ME panel and the
    menu overlays (start / pause / end / ad offer) must scroll by finger.
    The old blanket preventDefault here is exactly why the guide would
    not scroll on Lakshitha's phone (2026-12-24). */
 document.addEventListener("touchmove",function(e){
-  if(e.target&&e.target.closest&&e.target.closest("#guideScreen,.overlay")) return;
+  if(e.target&&e.target.closest&&e.target.closest("#guideScreen,#aboutScreen,.overlay")) return;
   e.preventDefault();
 },{passive:false});
 document.addEventListener("gesturestart",function(e){ e.preventDefault(); });
@@ -7699,8 +7765,18 @@ function closeGuide(){ $("guideScreen").classList.remove("show"); }
 $("howBtn").addEventListener("click",openGuide);
 $("guideClose").addEventListener("click",closeGuide);
 $("guideDone").addEventListener("click",closeGuide);
+/* ABOUT ME panel: same pure-overlay pattern as the guide. Contact rows
+   are plain links (new tab / app on web; in the offline APK they try to
+   open externally and fail gracefully — the game never crashes). */
+function openAbout(){ var a=$("aboutScreen"); a.classList.add("show"); a.scrollTop=0; try{ a.focus({preventScroll:true}); }catch(e){} }
+function closeAbout(){ $("aboutScreen").classList.remove("show"); }
+$("aboutBtn").addEventListener("click",openAbout);
+$("aboutClose").addEventListener("click",closeAbout);
+$("aboutDone").addEventListener("click",closeAbout);
 document.addEventListener("keydown",function(e){
-  if(e.key==="Escape"&&$("guideScreen").classList.contains("show")) closeGuide();
+  if(e.key!=="Escape") return;
+  if($("aboutScreen").classList.contains("show")) closeAbout();
+  else if($("guideScreen").classList.contains("show")) closeGuide();
 });
 $("fsStartBtn").addEventListener("click",toggleFullscreen);
 $("fsPauseBtn").addEventListener("click",toggleFullscreen);
@@ -7733,6 +7809,7 @@ window.__aliya={
     rotatePaused:rotatePaused,loadingDone:loadingDone,
     rotateHintShown:document.getElementById("rotateHint").classList.contains("show"),
     guideShown:document.getElementById("guideScreen").classList.contains("show"),
+    aboutShown:document.getElementById("aboutScreen").classList.contains("show"),
     adBusy:adState.busy,adOfferShown:!document.getElementById("adOffer").classList.contains("hidden"),
     adOfferKind:adState.offerKind,adOfferTitle:document.getElementById("adOfferTitle").textContent,
     adsLive:ADS_LIVE,adLog:adState.log.slice(),
