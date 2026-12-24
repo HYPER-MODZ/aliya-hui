@@ -656,7 +656,15 @@ var IS_FILE = location.protocol==="file:"; /* APK WebView: canvas is heavier tha
    sprites, every effect on, no automatic step-down.
    Medium = balanced. Low = fastest: DPR cap 1.0, lighter sprites,
    fewer particles/fireflies, smaller glows, less twinkle/sway/
-   smoke, 30fps draw cap. Optimize (default) = automatic: starts
+   smoke, 30fps draw cap.
+   Background upgrade (2026-12-24, Lakshitha picked the mix of all
+   four concept feelings): depth/parallax layers, living village,
+   torch lighting, Sri Lankan detail + weather. The profile field
+   bg gates it: High bg=2 (everything), Medium bg=1 (layers +
+   lights + props, fewer particles), Low bg=0 (the previous
+   background exactly, no new effects). Optimize tiers inherit bg
+   from the profiles, so stepping down sheds the new background
+   before it can ever cause lag. Optimize (default) = automatic: starts
    at High and watches the frame rate, stepping down through
    Medium -> Low tiers (render scale, particles, effects, then
    the 30fps cap) only while frames are slow, and back up when
@@ -667,11 +675,11 @@ var IS_FILE = location.protocol==="file:"; /* APK WebView: canvas is heavier tha
 function gfxProf(base,over){ var p={},k; for(k in base)p[k]=base[k]; for(k in over)p[k]=over[k]; return p; }
 var GFX_PROFILES={
   high:  {dprCap:1.5, renderScale:1,    sprite:1.5, jungle:1.25, ground:1.5,  sky:1.5,  face:2,
-          particles:150, spawn:1,    ffStep:1, mist:5, twinkle:4, glow:1,    smoke:3, sparks:7, pond:4, sway:1,    fpsCap:0},
+          particles:150, spawn:1,    ffStep:1, mist:5, twinkle:4, glow:1,    smoke:3, sparks:7, pond:4, sway:1,    fpsCap:0,  bg:2, leaves:14},
   medium:{dprCap:1.25,renderScale:1,    sprite:1.25,jungle:1.0,  ground:1.25, sky:1.25, face:1.5,
-          particles:100, spawn:0.7,  ffStep:2, mist:3, twinkle:6, glow:0.85, smoke:2, sparks:5, pond:3, sway:1,    fpsCap:0},
+          particles:100, spawn:0.7,  ffStep:2, mist:3, twinkle:6, glow:0.85, smoke:2, sparks:5, pond:3, sway:1,    fpsCap:0,  bg:1, leaves:7},
   low:   {dprCap:1.0, renderScale:1,    sprite:1.0, jungle:0.85, ground:1.0,  sky:1.0,  face:1.25,
-          particles:50,  spawn:0.45, ffStep:3, mist:0, twinkle:0, glow:0.62, smoke:1, sparks:3, pond:2, sway:0.45, fpsCap:30}
+          particles:50,  spawn:0.45, ffStep:3, mist:0, twinkle:0, glow:0.62, smoke:1, sparks:3, pond:2, sway:0.45, fpsCap:30, bg:0, leaves:0}
 };
 /* Optimize tiers: High -> Medium -> Low (still 60fps) -> Low with a
    smaller backing store + 30fps cap. Sprites stay baked at High
@@ -3108,8 +3116,8 @@ function drawElephantPuppet(e,t){
   var saduniJump=fighting?Math.abs(Math.sin(t*9.5))*fightJumpAmp:
     ((G&&G.crush&&G.crush.saduniT>0)?Math.abs(Math.sin(t*9.5))*52:0);
   var feetY=e.y+50-bob-saduniJump;
-  /* ground shadow */
-  ctx.fillStyle="#00000066"; ellipse(e.x, e.y+52, Math.max(24,62-bob*1.4-saduniJump*0.55), 13); ctx.fill();
+  /* ground shadow (stretches away from the torch light) */
+  lightShadow(e.x,e.y+52,Math.max(24,62-bob*1.4-saduniJump*0.55),13,0.4,false);
   if(e.torchGlowT>0){ /* fire light washing over the elephant */
     drawGlow(e.x,e.y-70,150,150,0.5*clamp(e.torchGlowT/0.6,0,1));
   }
@@ -3222,7 +3230,7 @@ function drawPersonPuppet(x,y,face,walk,opts){
   if(opts.speaking) bob+=Math.abs(Math.sin(t*9+skin))*2.2; /* talking bounce, whole clip */
   var lift=opts.lift||0; /* fight leap: body rises, shadow stays on the ground */
   var feetY=y+18-(opts.lying?0:bob)-lift;
-  ctx.fillStyle="#00000055"; ellipse(x,y+19,opts.lying?30:Math.max(8,17-lift*0.12),6); ctx.fill();
+  lightShadow(x,y+19,opts.lying?30:Math.max(8,17-lift*0.12),6,0.33,!!opts.hero);
   ctx.save();
   ctx.translate(x,feetY);
   if(opts.lying) ctx.rotate(face>0?1.42:-1.42);
@@ -3417,13 +3425,22 @@ function drawHouseSpr(h,t){
     var fl=Math.sin(t*6.4+h.seed+wi*2);
     ctx.fillStyle=fl>=0?"rgba(255,240,190,"+(fl*0.13)+")":"rgba(24,18,8,"+(-fl*0.11)+")";
     rr(wx+shake,base-49,28,32,2); ctx.fill();
+    if(bgLevel()>=1) /* warm window light breathing into the night */
+      drawGlow(wx+14+shake,base-33,40,34,0.15+0.07*fl);
   });
+  if(bgLevel()>=1){ /* door light spilling onto the yard */
+    var spill=0.5+0.5*Math.sin(t*7+h.seed);
+    ctx.fillStyle="rgba(255,196,90,"+(0.11+0.05*spill)+")";
+    ellipse(cx+shake,base+14,50,13); ctx.fill();
+    drawGlow(cx+shake,base-8,50,30,0.17+0.06*spill);
+  }
   var lampX=cx+30+shake, lampY=base-58;
   ctx.fillStyle="#ffdf8a";
   ellipse(lampX,lampY+1,3.6,4.6+Math.sin(t*9+h.seed)*0.7); ctx.fill();
-  if(Math.floor(h.seed)%2===0){ /* chimney smoke */
+  if(Math.floor(h.seed)%2===0){ /* chimney smoke (thicker on High) */
     var sag=h.dmg>65?7:(h.dmg>35?3:0);
-    for(var sm=0;spritePaint?sm<0:sm<Q.smoke;sm++){
+    var smokeN=Q.smoke+(bgLevel()===2?2:0);
+    for(var sm=0;spritePaint?sm<0:sm<smokeN;sm++){
       var sp2=((t*0.18+sm/3+h.seed*0.1)%1);
       ctx.globalAlpha=0.20*(1-sp2); ctx.fillStyle="#d8e2f0";
       ellipse(cx+52+shake+sp2*22+Math.sin(t+sm)*4,h.y-34+sag-sp2*52,7+sp2*13,5+sp2*8); ctx.fill();
@@ -3542,13 +3559,25 @@ function drawTempleSpr(t){
       ctx.fillRect(fx2-5,fy2,10,8);
     }
   });
+  if(bgLevel()>=1){ /* festival bulbs strung around the stupa base */
+    drawGlow(x,y-4,76,44,0.16+0.05*Math.sin(t*5));
+    var bulbCols=["#ffd76a","#ff9d5c","#ffd76a","#a7e8a0","#ffd76a","#ff9db0"];
+    for(var bi=0;bi<11;bi++){
+      var bxp=x-52+bi*10.4, byp=y+10+Math.sin(bi/10*Math.PI)*7;
+      ctx.globalAlpha=0.55+0.45*Math.sin(t*4.2+bi*1.7);
+      ctx.fillStyle=bulbCols[bi%6];
+      ellipse(bxp,byp,2.7,2.7); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
 }
 
 /* ---- fire pit sprite (glow, flame and sparks stay live) ---- */
 var fireSpr=null;
 function drawFirePitSpr(t){
   if(!fireSpr) fireSpr=bakeSprite(firePit.x-114,firePit.y-34,228,132,BAKE.sprite,function(){ drawFirePit(10); });
-  drawGlow(firePit.x,firePit.y,118,118,0.5);
+  drawGlow(firePit.x,firePit.y,118,118,
+    bgLevel()>=1?0.47+0.09*Math.sin(t*11)+0.04*Math.sin(t*23+1.3):0.5);
   blitSprite(fireSpr,0,0);
   var fl=1+Math.sin(t*11)*0.14;
   drawFlame(firePit.x,firePit.y-6,27*fl,t);
@@ -3581,14 +3610,535 @@ function drawGrassSpr(g,t){
   blitSprite(g._spr,Math.sin(t*2+g.x)*1.6*Q.sway,0); /* gentle sway */
 }
 
+/* ============================================================
+   BACKGROUND UPGRADE — the mix of all four concept feelings
+   (Lakshitha, 2026-12-24): (1) depth/parallax layers,
+   (2) living village, (3) torch lighting, (4) Sri Lankan
+   detail + weather. Pure decoration: no gameplay, collision,
+   balance, sound or UI change. Everything new is gated by
+   bgLevel() from the graphics profile — High 2 = everything,
+   Medium 1 = layers + lights + props with fewer particles,
+   Low 0 = the previous background exactly (his redo path if
+   he does not like it, besides the git backup). Static pieces
+   are pre-rendered sprites like the rest of the scenery; live
+   bits are small and capped. Optimize steps bg down with the
+   profile tiers, so the upgrade can never cause lag.
+   ============================================================ */
+function bgLevel(){ return Q.bg||0; }
+
+/* thicker banana grove: extra visual banana trees clustered
+   behind the real ones (not solid, not edible — decoration) */
+var decoBananaTrees=[];
+[[930,205],[1115,285],[1205,485],[950,725],[1155,665],[1230,265]].forEach(function(p,i){
+  decoBananaTrees.push({x:p[0],y:p[1],hp:100,seed:4.1+i*1.9,shakeT:0,hitCd:0,
+    fallen:false,fallT:0,fallDir:1,kind:"banana"});
+});
+
+/* Sri Lankan village props: well, bullock cart, small shop.
+   Baked once per graphics bake scale, depth-sorted by base y. */
+var villageProps=[
+  {kind:"well",x:465,y:652},
+  {kind:"cart",x:190,y:658},
+  {kind:"shop",x:760,y:468}
+];
+function paintProp(kind){
+  if(kind==="well"){
+    ctx.fillStyle="rgba(0,0,0,0.4)"; ellipse(0,6,58,11); ctx.fill();
+    ctx.fillStyle="#6e7a72"; rr(-46,-20,92,26,8); ctx.fill();
+    ctx.strokeStyle="rgba(40,50,44,0.5)"; ctx.lineWidth=2;
+    [-28,-9,10,29].forEach(function(sx){
+      ctx.beginPath(); ctx.moveTo(sx,-16); ctx.lineTo(sx,2); ctx.stroke(); });
+    ctx.beginPath(); ctx.moveTo(-44,-7); ctx.lineTo(44,-7); ctx.stroke();
+    ctx.fillStyle="#8a948c"; ellipse(0,-20,46,17); ctx.fill();
+    ctx.fillStyle="#101e2c"; ellipse(0,-21,35,12); ctx.fill();
+    ctx.fillStyle="rgba(253,246,216,0.5)"; ellipse(11,-23,12,2.8); ctx.fill();
+    ctx.fillStyle="rgba(160,220,255,0.25)"; ellipse(-13,-19,9,2.2); ctx.fill();
+    ctx.fillStyle="#5d4226";
+    ctx.fillRect(-54,-94,8,80); ctx.fillRect(46,-94,8,80);
+    ctx.fillStyle="#6e4f30"; rr(-60,-100,120,9,4); ctx.fill();
+    ctx.fillStyle="#8a6a40";
+    ctx.beginPath(); ctx.moveTo(-64,-98); ctx.lineTo(0,-118); ctx.lineTo(64,-98);
+    ctx.lineTo(64,-90); ctx.lineTo(0,-109); ctx.lineTo(-64,-90); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(60,44,20,0.55)"; ctx.lineWidth=2;
+    for(var th=-5;th<=5;th++){
+      ctx.beginPath(); ctx.moveTo(th*11,-116+Math.abs(th)*3.4);
+      ctx.lineTo(th*12.4,-93); ctx.stroke(); }
+    ctx.strokeStyle="#3d2c18"; ctx.lineWidth=3.4;
+    ellipse(0,-88,7,7); ctx.stroke();
+    ctx.strokeStyle="rgba(220,200,160,0.85)"; ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.moveTo(0,-88); ctx.lineTo(0,-54); ctx.stroke();
+    ctx.strokeStyle="#8a6a40"; ctx.lineWidth=2.6;
+    ctx.beginPath(); ctx.arc(0,-52,10,Math.PI,0); ctx.stroke();
+    ctx.fillStyle="#5d6e7a";
+    ctx.beginPath(); ctx.moveTo(-12,-52); ctx.lineTo(12,-52);
+    ctx.lineTo(9,-34); ctx.lineTo(-9,-34); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#7e94a4"; ellipse(0,-52,12,3.4); ctx.fill();
+    ctx.fillStyle="rgba(160,220,255,0.7)"; ellipse(0,-52,9,2.4); ctx.fill();
+  }
+  else if(kind==="cart"){
+    ctx.fillStyle="rgba(0,0,0,0.4)"; ellipse(0,7,92,12); ctx.fill();
+    function wheel(wx,wy,wr,dark){
+      ctx.strokeStyle=dark?"#2e2114":"#4a341e"; ctx.lineWidth=7;
+      ellipse(wx,wy,wr,wr); ctx.stroke();
+      ctx.strokeStyle=dark?"#3d2c18":"#6b4a26"; ctx.lineWidth=3.4;
+      for(var sp=0;sp<6;sp++){
+        var sa=sp*Math.PI/3+0.4;
+        ctx.beginPath(); ctx.moveTo(wx,wy);
+        ctx.lineTo(wx+Math.cos(sa)*(wr-3),wy+Math.sin(sa)*(wr-3)); ctx.stroke(); }
+      ctx.fillStyle="#8a6a40"; ellipse(wx,wy,6,6); ctx.fill();
+    }
+    wheel(56,-26,25,true);
+    ctx.strokeStyle="#5d4226"; ctx.lineWidth=6; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(66,-62); ctx.lineTo(106,-34); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(60,-52); ctx.lineTo(102,-26); ctx.stroke();
+    ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(100,-32); ctx.lineTo(100,-2); ctx.stroke();
+    ctx.fillStyle="#7a5a35"; rr(-80,-74,152,17,4); ctx.fill();
+    ctx.fillStyle="#8a6a40"; rr(-80,-74,152,6,3); ctx.fill();
+    ctx.strokeStyle="rgba(40,26,14,0.5)"; ctx.lineWidth=2;
+    [-56,-32,-8,16,40].forEach(function(px){
+      ctx.beginPath(); ctx.moveTo(px,-72); ctx.lineTo(px,-59); ctx.stroke(); });
+    ctx.fillStyle="#9a7a48";
+    ctx.beginPath(); ctx.moveTo(-72,-72);
+    ctx.quadraticCurveTo(-8,-134,60,-72); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="rgba(30,40,70,0.28)";
+    ctx.beginPath(); ctx.moveTo(-8,-126);
+    ctx.quadraticCurveTo(34,-112,60,-72); ctx.lineTo(-8,-72);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(60,44,20,0.5)"; ctx.lineWidth=2.2;
+    [-46,-22,2,26].forEach(function(ax){
+      ctx.beginPath(); ctx.moveTo(ax,-72);
+      ctx.quadraticCurveTo(ax+4,-104,ax+16,-118+Math.abs(ax)*0.32); ctx.stroke(); });
+    ctx.fillStyle="#241a10"; ellipse(58,-90,13,19); ctx.fill();
+    ctx.fillStyle="#c9a83a";
+    [[-58,-80],[-44,-86],[-32,-79]].forEach(function(hy){
+      ellipse(hy[0],hy[1],13,8); ctx.fill(); });
+    ctx.fillStyle="#e8c33a";
+    [[-52,-84],[-40,-80]].forEach(function(bn){
+      ellipse(bn[0],bn[1],5,9); ctx.fill(); });
+    wheel(-36,-30,30,false);
+    drawGlow(80,-56,30,30,0.5);
+    ctx.fillStyle="#2c2c34"; rr(74,-64,12,16,3); ctx.fill();
+    ctx.fillStyle="#ffdf8a"; ellipse(80,-56,3.6,4.8); ctx.fill();
+  }
+  else if(kind==="shop"){
+    ctx.fillStyle="rgba(0,0,0,0.42)"; ellipse(0,5,88,13); ctx.fill();
+    ctx.fillStyle="#c9b18a"; rr(-72,-98,144,98,4); ctx.fill();
+    ctx.fillStyle="rgba(30,40,70,0.30)"; rr(30,-98,42,98,4); ctx.fill();
+    ctx.fillStyle="#241a10"; rr(-58,-86,116,64,3); ctx.fill();
+    var jarCols=["#e74c3c","#f39c12","#27ae60","#2980b9","#e91e63","#f1c40f","#16a085"];
+    [-74,-54,-34].forEach(function(sy,row){
+      ctx.fillStyle="#6b4a26"; ctx.fillRect(-56,sy+13,112,4);
+      for(var j=0;j<7;j++){
+        var jx=-50+j*15+((row*5+j*3)%4);
+        ctx.fillStyle=jarCols[(j+row*2)%7];
+        rr(jx,sy,10,13,2.4); ctx.fill();
+        ctx.fillStyle="rgba(255,255,255,0.35)"; ctx.fillRect(jx+1.6,sy+1.6,2.6,9);
+      }
+    });
+    drawGlow(0,-88,58,46,0.5);
+    ctx.strokeStyle="#3d2410"; ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.moveTo(0,-98); ctx.lineTo(0,-90); ctx.stroke();
+    ctx.fillStyle="#ffdf8a"; ellipse(0,-86,4.4,5.6); ctx.fill();
+    ctx.fillStyle="#7a5a35"; rr(-66,-24,132,11,3); ctx.fill();
+    ctx.fillStyle="#6b4a26"; rr(-66,-13,132,13,2); ctx.fill();
+    ctx.strokeStyle="rgba(40,26,14,0.55)"; ctx.lineWidth=2;
+    [-44,-22,0,22,44].forEach(function(px){
+      ctx.beginPath(); ctx.moveTo(px,-12); ctx.lineTo(px,-1); ctx.stroke(); });
+    ctx.fillStyle="#5d4226";
+    ctx.fillRect(-74,-98,7,98); ctx.fillRect(67,-98,7,98);
+    ctx.fillStyle="#7a3f30";
+    ctx.beginPath(); ctx.moveTo(-86,-96); ctx.lineTo(-62,-130);
+    ctx.lineTo(62,-130); ctx.lineTo(86,-96); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="rgba(190,215,255,0.16)";
+    ctx.beginPath(); ctx.moveTo(0,-130); ctx.lineTo(62,-130);
+    ctx.lineTo(86,-96); ctx.lineTo(0,-96); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(0,0,0,0.3)"; ctx.lineWidth=1.8;
+    [-118,-108].forEach(function(ry){
+      ctx.beginPath(); ctx.moveTo(-78+(ry+130)*0.8,ry);
+      ctx.lineTo(78-(ry+130)*0.8,ry); ctx.stroke(); });
+    ctx.fillStyle="#3a2a14"; rr(-54,-124,108,25,6); ctx.fill();
+    ctx.strokeStyle="#ffd76a"; ctx.lineWidth=2.2; rr(-54,-124,108,25,6); ctx.stroke();
+    ctx.font="900 16px system-ui"; ctx.fillStyle="#ffd76a"; ctx.textAlign="center";
+    ctx.fillText("🏪 කඩේ",0,-106); ctx.textAlign="left";
+    /* hanging banana bunch by the right post */
+    ctx.strokeStyle="#5a6b2e"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(62,-96); ctx.lineTo(62,-84); ctx.stroke();
+    ctx.fillStyle="#e8c33a";
+    [[54,-76],[62,-72],[70,-76],[58,-66],[66,-66]].forEach(function(bn){
+      ellipse(bn[0],bn[1],4.6,8.4); ctx.fill(); });
+    /* crates + sacks */
+    ctx.fillStyle="#8a6a40"; rr(-92,-26,26,26,3); ctx.fill();
+    ctx.strokeStyle="rgba(40,26,14,0.6)"; ctx.lineWidth=2.2;
+    ctx.strokeRect(-89,-23,20,20);
+    ctx.beginPath(); ctx.moveTo(-89,-23); ctx.lineTo(-69,-3);
+    ctx.moveTo(-69,-23); ctx.lineTo(-89,-3); ctx.stroke();
+    ctx.fillStyle="#b8a888"; ellipse(84,-9,15,10); ctx.fill();
+    ctx.fillStyle="#a89878"; ellipse(80,-20,12,8); ctx.fill();
+  }
+}
+var PROP_BOUNDS={well:{ox:-66,oy:-126,w:132,h:142},
+                 cart:{ox:-104,oy:-138,w:220,h:152},
+                 shop:{ox:-98,oy:-138,w:196,h:152}};
+function drawPropSpr(p){
+  if(!p._spr){
+    var b=PROP_BOUNDS[p.kind];
+    p._spr=bakeSprite(p.x+b.ox,p.y+b.oy,b.w,b.h,BAKE.sprite,function(){
+      ctx.save(); ctx.translate(p.x,p.y); paintProp(p.kind); ctx.restore();
+    });
+  }
+  blitSprite(p._spr,0,0);
+}
+
+/* clothes line swaying between the top houses */
+function drawClothesline(t){
+  var x1=592,y1=324,x2=694,y2=316;
+  ctx.strokeStyle="#5d4226"; ctx.lineWidth=5; ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(x1,y1+26); ctx.lineTo(x1,y1-34); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2,y2+26); ctx.lineTo(x2,y2-34); ctx.stroke();
+  ctx.strokeStyle="rgba(230,230,220,0.55)"; ctx.lineWidth=1.8;
+  ctx.beginPath(); ctx.moveTo(x1,y1-32);
+  ctx.quadraticCurveTo((x1+x2)/2,(y1+y2)/2-24,x2,y2-32); ctx.stroke();
+  var cols=["#e91e63","#f1c40f","#2980b9","#27ae60","#f5f0dc"];
+  for(var i=0;i<5;i++){
+    var fp=0.1+i*0.19;
+    var cx=x1+(x2-x1)*fp;
+    var cy=(y1-32)*(1-fp)*(1-fp)+2*((y1+y2)/2-24)*fp*(1-fp)+(y2-32)*fp*fp;
+    var sway=Math.sin(t*1.7+i*1.4)*3.4*Q.sway;
+    var cw=15,ch=21+((i*7)%9);
+    ctx.fillStyle=cols[i];
+    ctx.beginPath();
+    ctx.moveTo(cx-cw/2,cy); ctx.lineTo(cx+cw/2,cy);
+    ctx.lineTo(cx+cw/2+sway,cy+ch+Math.sin(t*2.3+i)*1.8);
+    ctx.quadraticCurveTo(cx+sway*0.6,cy+ch-3,cx-cw/2+sway,cy+ch);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,0.28)";
+    ctx.fillRect(cx-cw/2,cy+4,cw,2.6);
+    ctx.fillStyle="#ffd76a";
+    ellipse(cx-cw/2+2,cy-1,1.9,1.9); ctx.fill();
+    ellipse(cx+cw/2-2,cy-1,1.9,1.9); ctx.fill();
+  }
+}
+
+/* sleeping village dog by the fire pit, breathing slowly */
+function drawSleepingDog(t){
+  var x=652,y=596, br=1+Math.sin(t*1.6)*0.045;
+  ctx.fillStyle="rgba(0,0,0,0.38)"; ellipse(x,y+9,36,8); ctx.fill();
+  ctx.save(); ctx.translate(x,y); ctx.scale(1,br);
+  ctx.fillStyle="#8a6a4a"; ellipse(0,0,31,16); ctx.fill();
+  ctx.fillStyle="#75552f"; ellipse(-6,-6,22,11); ctx.fill();
+  ctx.strokeStyle="#75552f"; ctx.lineWidth=5; ctx.lineCap="round";
+  ctx.beginPath(); ctx.arc(24,2,11,-0.6,2.2); ctx.stroke(); /* curled tail */
+  ctx.fillStyle="#9a7a54"; ellipse(-26,-3,14,11); ctx.fill(); /* head */
+  ctx.fillStyle="#c9a877"; ellipse(-36,1,8,6); ctx.fill();    /* muzzle */
+  ctx.fillStyle="#2c1c10"; ellipse(-42,0,3,2.6); ctx.fill();  /* nose */
+  var twitch=Math.pow(Math.max(0,Math.sin(t*0.45)),10)*Math.sin(t*16)*0.22;
+  ctx.save(); ctx.translate(-22,-12); ctx.rotate(0.5+twitch);
+  ctx.fillStyle="#5d4226"; ellipse(0,7,6,11); ctx.fill(); ctx.restore();
+  ctx.strokeStyle="#2c1c10"; ctx.lineWidth=2.2;
+  ctx.beginPath(); ctx.arc(-28,-4,4.4,0.25,Math.PI-0.4); ctx.stroke(); /* closed eye */
+  ctx.fillStyle="#9a7a54"; ellipse(-16,11,13,5); ctx.fill();  /* front paws */
+  ctx.fillStyle="#c9a877"; ellipse(-27,12,6,4); ctx.fill();
+  ctx.restore();
+  var zp=(t*0.22)%1;
+  ctx.globalAlpha=0.75*Math.sin(Math.PI*zp);
+  ctx.font="900 "+Math.round(12+zp*7)+"px system-ui"; ctx.textAlign="center";
+  ctx.fillText("💤",x-30+zp*12,y-24-zp*26); ctx.textAlign="left";
+  ctx.globalAlpha=1;
+}
+
+/* falling leaves drifting through the village (deterministic
+   from t — no particle state to manage) */
+var LEAF_BASES=[[330,170],[620,55],[820,555],[1080,85],[95,865],[1120,845],
+  [360,350],[940,545],[700,130],[240,665],[1180,230],[560,405],[880,745],[145,290]];
+function drawLeaves(t,cam){
+  var n=Math.min(Q.leaves||0,LEAF_BASES.length);
+  for(var i=0;i<n;i++){
+    var b=LEAF_BASES[i], ph=((t*(0.055+ (i%4)*0.012))+i*0.37)%1;
+    var lx=b[0]+Math.sin(t*1.25+i*2.3)*27+ph*44;
+    var ly=b[1]+ph*158;
+    if(!inView(lx,ly,50,cam)) continue;
+    ctx.globalAlpha=0.8*Math.sin(Math.PI*ph);
+    ctx.fillStyle=i%3===0?"#c9a83a":(i%3===1?"#3a9455":"#6b9a3a");
+    ctx.beginPath();
+    ctx.ellipse(lx,ly,6.4,3.1,t*(1.6+(i%3)*0.5)+i*1.7,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+/* light mist rolling over the pond (and paddy on High) */
+function drawPondMist(t,cam){
+  if(!inView(pond.x,pond.y,300,cam)&&bgLevel()<2) return;
+  var n=bgLevel()===2?3:2;
+  if(inView(pond.x,pond.y,300,cam)){
+    for(var i=0;i<n;i++){
+      ctx.globalAlpha=0.075+0.03*Math.sin(t*0.4+i*2.1);
+      ctx.fillStyle="#cfe4ff";
+      ellipse(pond.x+Math.sin(t*0.11+i*2.1)*72,
+        pond.y-20+i*23+Math.sin(t*0.23+i)*6,124-i*19,15-i*2); ctx.fill();
+      ellipse(pond.x+44+Math.sin(t*0.09+i*1.7)*58,
+        pond.y-8+i*21,84-i*13,11-i*2); ctx.fill();
+    }
+  }
+  if(bgLevel()===2&&inView(paddy.x+paddy.w/2,paddy.y+paddy.h/2,320,cam)){
+    ctx.globalAlpha=0.05+0.02*Math.sin(t*0.3);
+    ctx.fillStyle="#cfe4ff";
+    ellipse(paddy.x+paddy.w/2+Math.sin(t*0.08)*46,paddy.y+52,150,17); ctx.fill();
+    ellipse(paddy.x+paddy.w/2-30+Math.cos(t*0.07)*40,paddy.y+118,120,14); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+/* foreground layer: dark grass / fence / stones along the
+   bottom of the screen, scrolling faster than the world so
+   the village gains real depth. One baked tile, repeated. */
+var fgTile=null;
+function foregroundTile(){
+  if(fgTile) return fgTile;
+  fgTile=bakeSprite(0,0,520,76,BAKE.sprite,function(){
+    var rnd=seededRng(20261224);
+    var band=ctx.createLinearGradient(0,30,0,76);
+    band.addColorStop(0,"rgba(7,20,13,0.88)");
+    band.addColorStop(0.4,"rgba(5,15,10,0.97)");
+    band.addColorStop(1,"rgba(3,9,6,1)");
+    ctx.fillStyle=band; ctx.fillRect(0,32,520,44);
+    ctx.strokeStyle="#0d2417"; ctx.lineWidth=5; ctx.lineCap="round";
+    [34,50].forEach(function(ry){
+      ctx.beginPath(); ctx.moveTo(-4,ry); ctx.lineTo(524,ry); ctx.stroke(); });
+    ctx.strokeStyle="rgba(110,160,120,0.30)"; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.moveTo(-4,31.6); ctx.lineTo(524,31.6); ctx.stroke();
+    for(var px=18;px<540;px+=86){
+      ctx.fillStyle="#0a1e13"; ctx.fillRect(px,13,9,63);
+      ctx.fillStyle="#12301e"; ctx.fillRect(px,13,9,4);
+    }
+    for(var i=0;i<110;i++){
+      var bx=rnd()*520, bh=24+rnd()*40, lean=(rnd()-0.5)*15;
+      ctx.strokeStyle=i%4===0?"#17452a":"#0e2c1a";
+      ctx.lineWidth=2.6+rnd()*1.6; ctx.lineCap="round";
+      [-520,0,520].forEach(function(off){
+        ctx.beginPath(); ctx.moveTo(bx+off,77);
+        ctx.quadraticCurveTo(bx+off+lean*0.4,77-bh*0.6,bx+off+lean,77-bh);
+        ctx.stroke();
+      });
+    }
+    for(i=0;i<14;i++){
+      ctx.fillStyle=i%2?"#12291b":"#0c2013";
+      ellipse(rnd()*520,66+rnd()*9,7+rnd()*11,3.6+rnd()*3); ctx.fill();
+    }
+    for(i=0;i<7;i++){ /* broad banana-like leaves */
+      ctx.save();
+      ctx.translate(rnd()*520,74); ctx.rotate((rnd()-0.5)*1.5);
+      ctx.fillStyle="#0f2f1c"; ellipse(0,-15,6.5,17); ctx.fill();
+      ctx.restore();
+    }
+  });
+  return fgTile;
+}
+function drawForeground(cam,t){
+  if(bgLevel()<1) return;
+  var tile=foregroundTile(), tw=520;
+  var off=-(((cam.x*VIEW*1.32)%tw)+tw)%tw;
+  var yBase=H-63+clamp((cam.y-510)*0.015,-4,8);
+  for(var x=off;x<W;x+=tw) ctx.drawImage(tile.cv,x,yBase,tw,76);
+}
+
+/* Far horizon strip along the top of the screen: the ground
+   image always covers the whole view, so the sky/moon/backdrop
+   behind the world are never seen in play. This strip is the
+   visible far layer instead — moonlit mountains, distant
+   temple lights, palm silhouettes, stars, the moon with a
+   slow cloud crossing it, and an occasional shooting star.
+   It grows as the camera heads north and fades away in the
+   south of the village. Parallax: mountains slowest, palms
+   fastest, everything slower than the world. */
+var cloudSpr=null;
+function cloudSprite(){
+  if(!cloudSpr){
+    cloudSpr=bakeSprite(0,0,340,120,1,function(){
+      [[170,66,150,34],[110,54,96,28],[232,52,104,30],[170,42,88,24],
+       [84,72,66,20],[258,72,70,21]].forEach(function(p){
+        ctx.fillStyle="rgba(16,24,48,0.60)";
+        ellipse(p[0],p[1],p[2]*0.62,p[3]); ctx.fill();
+      });
+      [[150,40,84,17],[222,38,70,15]].forEach(function(p){
+        ctx.fillStyle="rgba(130,160,220,0.16)";
+        ellipse(p[0],p[1],p[2]*0.62,p[3]); ctx.fill();
+      });
+    });
+  }
+  return cloudSpr;
+}
+function drawFarHorizon(cam,t,dawn){
+  if(bgLevel()<1) return;
+  var hgt=clamp((600-cam.y)*0.34,0,100);
+  if(hgt<10) return;
+  var fade=clamp(hgt/48,0,1);
+  /* night-sky band fading into mist at its lower edge */
+  var band=cachedGrad("hz"+Math.round(hgt/4)+(dawn?1:0),function(){
+    var g=ctx.createLinearGradient(0,0,0,hgt+40);
+    g.addColorStop(0,dawn?"rgba(46,58,96,0.94)":"rgba(6,11,30,0.94)");
+    g.addColorStop(Math.max(0.05,hgt/(hgt+40)),
+      dawn?"rgba(90,70,80,0.72)":"rgba(11,24,52,0.78)");
+    g.addColorStop(1,"rgba(16,32,58,0)");
+    return g; });
+  ctx.fillStyle=band; ctx.fillRect(0,0,W,hgt+26);
+  /* stars, slowest drift */
+  ctx.fillStyle="#ffffff";
+  var starN=bgLevel()===2?26:16;
+  for(var si=0;si<starN;si++){
+    var sx=((si*197-cam.x*VIEW*0.05)%(W+40)+(W+40))%(W+40)-20;
+    var sy=4+((si*53)%Math.max(12,hgt*0.62));
+    ctx.globalAlpha=fade*(0.25+0.6*Math.abs(Math.sin(t*0.9+si*2.7)))*(1-dawn*0.8);
+    ctx.fillRect(sx,sy,2,2);
+  }
+  ctx.globalAlpha=1;
+  /* shooting star now and then (High) */
+  if(bgLevel()===2&&hgt>36&&dawn<=0.5){
+    var cyc=19, idx=Math.floor(t/cyc), ph=t-idx*cyc;
+    if(ph<1.1){
+      var r=Math.abs(Math.sin(idx*127.1)*43758.5453)%1;
+      var prog=ph/1.1;
+      var hx=W*(0.12+0.5*r)+prog*185, hy=12+((r*7)%1)*hgt*0.4+prog*hgt*0.42;
+      var grad=ctx.createLinearGradient(hx,hy,hx-92,hy-hgt*0.2);
+      grad.addColorStop(0,"rgba(255,255,255,"+(0.85*Math.sin(Math.PI*prog)*fade)+")");
+      grad.addColorStop(1,"rgba(170,205,255,0)");
+      ctx.strokeStyle=grad; ctx.lineWidth=2.6; ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(hx,hy); ctx.lineTo(hx-92,hy-hgt*0.2); ctx.stroke();
+    }
+  }
+  /* the moon, and the slow cloud that crosses it */
+  if(hgt>30){
+    var moonX=W-86-(cam.x-840)*VIEW*0.05, moonY=Math.min(50,hgt*0.52);
+    ctx.globalAlpha=fade;
+    drawGlow(moonX,moonY,58,58,0.5*(1-dawn*0.5));
+    ctx.fillStyle=dawn?"#ffb03d":"#fdf6d8";
+    ellipse(moonX,moonY,20,20); ctx.fill();
+    ctx.fillStyle="rgba(200,185,140,0.8)";
+    ellipse(moonX-6,moonY-4,4,4); ctx.fill();
+    ellipse(moonX+7,moonY+6,3.2,3.2); ctx.fill();
+    ctx.globalAlpha=1;
+    var cyc2=110, cph=((t+38)%cyc2)/cyc2;
+    ctx.globalAlpha=(dawn?0.4:0.8)*fade;
+    ctx.drawImage(cloudSprite().cv,-330+cph*(W+660),-8+Math.sin(t*0.05)*5,300,104);
+    if(bgLevel()===2){
+      var cph2=((t+83)%cyc2)/cyc2;
+      ctx.globalAlpha=(dawn?0.26:0.42)*fade;
+      ctx.drawImage(cloudSprite().cv,-240+cph2*(W+480),20+Math.cos(t*0.04)*4,200,70);
+    }
+    ctx.globalAlpha=1;
+  }
+  /* far mountain ridge, slowest parallax */
+  ctx.fillStyle=dawn?"#35466e":"#0a1a33";
+  ctx.beginPath(); ctx.moveTo(-20,hgt+24);
+  for(var mx=-20;mx<=W+64;mx+=64){
+    var mwx=mx/VIEW+cam.x*0.12;
+    var my=hgt*0.96-Math.pow(Math.abs(Math.sin(mwx*0.0038+1.7)),1.4)*hgt*0.52
+      -Math.sin(mwx*0.011)*hgt*0.08;
+    ctx.lineTo(mx,my);
+  }
+  ctx.lineTo(W+20,hgt+24); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="rgba(165,195,255,0.22)"; ctx.lineWidth=1.8;
+  ctx.beginPath();
+  for(mx=-20;mx<=W+64;mx+=64){
+    mwx=mx/VIEW+cam.x*0.12;
+    my=hgt*0.96-Math.pow(Math.abs(Math.sin(mwx*0.0038+1.7)),1.4)*hgt*0.52
+      -Math.sin(mwx*0.011)*hgt*0.08;
+    if(mx===-20) ctx.moveTo(mx,my); else ctx.lineTo(mx,my);
+  }
+  ctx.stroke();
+  /* distant temple on the far hill, tiny warm lights */
+  var txp=W/2+(1180-cam.x)*VIEW*0.16, typ=hgt*0.78, tsc=clamp(hgt/88,0.45,1);
+  if(txp>-90&&txp<W+90&&hgt>26){
+    ctx.fillStyle=dawn?"#2c3a5e":"#0d2138";
+    ctx.beginPath(); ctx.ellipse(txp,typ,30*tsc,24*tsc,0,Math.PI,0);
+    ctx.closePath(); ctx.fill();
+    ctx.fillRect(txp-36*tsc,typ,72*tsc,7*tsc);
+    ctx.beginPath(); ctx.moveTo(txp-5*tsc,typ-22*tsc);
+    ctx.lineTo(txp,typ-46*tsc); ctx.lineTo(txp+5*tsc,typ-22*tsc);
+    ctx.closePath(); ctx.fill();
+    for(var ti=0;ti<6;ti++){
+      ctx.globalAlpha=fade*(0.45+0.5*Math.abs(Math.sin(t*2.6+ti*1.9)));
+      ctx.fillStyle="#ffd76a";
+      ellipse(txp+(ti-2.5)*10.8*tsc,typ+11*tsc,2.1,2.1); ctx.fill();
+    }
+    ctx.globalAlpha=fade*(0.5+0.5*Math.sin(t*3.4));
+    ellipse(txp,typ-49*tsc,2.4,2.4); ctx.fill();
+    ctx.globalAlpha=1;
+  }
+  /* near jungle hill, faster parallax */
+  ctx.fillStyle=dawn?"#24334e":"#0d2440";
+  ctx.beginPath(); ctx.moveTo(-20,hgt+26);
+  for(var nx=-20;nx<=W+52;nx+=52){
+    var nwx=nx/VIEW+cam.x*0.34;
+    var ny=hgt+8-Math.abs(Math.sin(nwx*0.006+2.4))*hgt*0.3
+      -Math.sin(nwx*0.017)*hgt*0.07;
+    ctx.lineTo(nx,ny);
+    ctx.arc(nx+26,ny+3,23+((nwx*7)%11),Math.PI,0);
+  }
+  ctx.lineTo(W+20,hgt+26); ctx.closePath(); ctx.fill();
+  /* far village window lights twinkling in the hills */
+  for(var vi=0;vi<(bgLevel()===2?12:8);vi++){
+    var vlx=((vi*173-cam.x*VIEW*0.3)%(W+80)+(W+80))%(W+80)-40;
+    var vly=hgt*0.72+((vi*37)%Math.max(8,hgt*0.24));
+    ctx.globalAlpha=fade*(0.3+0.55*Math.abs(Math.sin(t*1.8+vi*2.4)));
+    ctx.fillStyle=vi%4===0?"#ffb03d":"#ffd76a";
+    ctx.fillRect(vlx,vly,2.6,2.6);
+  }
+  ctx.globalAlpha=1;
+  /* palm silhouettes on the near hill */
+  ctx.strokeStyle=dawn?"#1d2c44":"#0a2018"; ctx.lineCap="round";
+  for(var pi2=0;pi2<(hgt>34?(bgLevel()===2?4:2):0);pi2++){
+    var pxx=((pi2*431+120-cam.x*VIEW*0.55)%(W+320)+(W+320))%(W+320)-160;
+    var ph2=hgt*(0.62+((pi2*29)%30)/90), pbase=hgt+12;
+    ctx.lineWidth=4.2;
+    ctx.beginPath(); ctx.moveTo(pxx,pbase);
+    ctx.quadraticCurveTo(pxx+6,pbase-ph2*0.6,pxx+13,pbase-ph2); ctx.stroke();
+    ctx.lineWidth=2.7;
+    for(var fr=0;fr<6;fr++){
+      var fa=-Math.PI*0.92+fr*0.34+Math.sin(t*1.2+pi2+fr)*0.03*Q.sway;
+      ctx.beginPath(); ctx.moveTo(pxx+13,pbase-ph2);
+      ctx.quadraticCurveTo(pxx+13+Math.cos(fa)*22,pbase-ph2+Math.sin(fa)*18-6,
+        pxx+13+Math.cos(fa)*35,pbase-ph2+Math.sin(fa)*27+8);
+      ctx.stroke();
+    }
+  }
+  /* mist where the hills meet the village */
+  var mist=cachedGrad("hzm"+Math.round(hgt/4),function(){
+    var g=ctx.createLinearGradient(0,hgt*0.55,0,hgt+42);
+    g.addColorStop(0,"rgba(190,215,255,0)");
+    g.addColorStop(0.62,"rgba(190,215,255,0.13)");
+    g.addColorStop(1,"rgba(190,215,255,0)");
+    return g; });
+  ctx.fillStyle=mist; ctx.fillRect(0,hgt*0.55,W,hgt*0.45+42);
+}
+
+/* ground shadow that stretches away from the nearest light
+   (player torch, or the fire pit for the hero himself) */
+function lightShadow(x,y,rx,ry,alpha,isHero){
+  var dx=0,dy=0,stretch=0;
+  if(bgLevel()>=1&&G){
+    var lx=firePit.x,ly=firePit.y-10,has=true;
+    if(!isHero&&G.player.torchLit&&G.player.hidden!=="house"){
+      lx=G.player.x; ly=G.player.y-52;
+    }
+    var vx=x-lx, vy=y-ly, d=Math.sqrt(vx*vx+vy*vy)||1;
+    stretch=clamp(1.55-d/430,0,0.95);
+    dx=vx/d*rx*stretch*0.6; dy=vy/d*ry*stretch*0.9+stretch*2.5;
+  }
+  ctx.fillStyle="rgba(0,0,0,"+Math.min(0.62,alpha+stretch*0.13)+")";
+  ellipse(x+dx,y+dy,rx*(1+stretch*0.55),ry); ctx.fill();
+}
+
 /* Graphics mode changed its bake resolution: drop every cached
    sprite/ground/sky/face so they re-bake at the new sharpness.
    Called only on a manual mode switch (start/pause screens),
    never by Optimize tier steps, so play never hitches. */
 function invalidateSprites(){
-  houses.concat(bananaTrees,decorTrees,climbTrees,forestTrees,grassPatches)
+  houses.concat(bananaTrees,decorTrees,climbTrees,forestTrees,grassPatches,
+    decoBananaTrees,villageProps)
     .forEach(function(o){ o._spr=null; });
-  gateSpr=null; templeSpr=null; fireSpr=null;
+  gateSpr=null; templeSpr=null; fireSpr=null; fgTile=null; cloudSpr=null;
   interiorSpr=null; interiorSprKey="";
   groundCv=null; bgSpr=null; bgKey=""; overlayCv=null; overlayKey="";
   faceSprCache={};
@@ -3608,6 +4158,12 @@ function prewarmSprites(){
   jobs.push(function(){ drawTempleSpr(0); });
   jobs.push(function(){ drawFirePitSpr(0); });
   grassPatches.forEach(function(g){ jobs.push(function(){ drawGrassSpr(g,0); }); });
+  if(Q.bg>0){ /* background-upgrade sprites, baked ahead like the rest */
+    villageProps.forEach(function(p){ jobs.push(function(){ drawPropSpr(p); }); });
+    decoBananaTrees.forEach(function(b){ jobs.push(function(){ drawBananaSpr(b,0); }); });
+    jobs.push(function(){ foregroundTile(); });
+    jobs.push(function(){ cloudSprite(); });
+  }
   /* prewarm draws overlays too — run them on a throwaway context */
   var scratch=document.createElement("canvas"); scratch.width=scratch.height=4;
   var sctx=scratch.getContext("2d");
@@ -4575,9 +5131,11 @@ function drawPondFx(t){
     ellipse(pond.x-46+i*34,pond.y-16+i*13,12+ph*38,(12+ph*38)*0.42); ctx.stroke();
   }
   ctx.fillStyle="rgba(253,246,216,0.35)";
-  for(i=0;i<6;i++){
+  var sparkN=bgLevel()===2?11:(bgLevel()===1?8:6);
+  for(i=0;i<sparkN;i++){
     var sx=pond.x+58+Math.sin(t*2.2+i*1.9)*9;
-    ellipse(sx,pond.y-38+i*13,9+Math.sin(t*3+i)*4,2); ctx.fill();
+    var sy2=bgLevel()>=1?pond.y-46+i*(92/Math.max(1,sparkN-1)):pond.y-38+i*13;
+    ellipse(sx,sy2,9+Math.sin(t*3+i)*4,2); ctx.fill();
   }
   /* swaying reeds at the near bank */
   ctx.strokeStyle="#35965e"; ctx.lineWidth=2.8; ctx.lineCap="round";
@@ -4756,7 +5314,8 @@ function drawElephant(e,t){
 
 var overlayCv=null, overlayKey="";
 function nightOverlay(){
-  var key=W+"x"+H;
+  var bg=bgLevel();
+  var key=W+"x"+H+"x"+bg;
   if(overlayCv&&overlayKey===key) return overlayCv;
   overlayKey=key;
   overlayCv=document.createElement("canvas");
@@ -4767,8 +5326,15 @@ function nightOverlay(){
   mw.addColorStop(0.55,"rgba(80,120,220,0.045)");
   mw.addColorStop(1,"rgba(10,20,60,0.10)");
   c.fillStyle=mw; c.fillRect(0,0,w,h);
+  if(bg>=1){ /* warm heart of the village against the dark edges */
+    var warm=c.createRadialGradient(w/2,h/2,10,w/2,h/2,Math.max(w,h)*0.52);
+    warm.addColorStop(0,"rgba(255,190,110,0.055)");
+    warm.addColorStop(1,"rgba(255,190,110,0)");
+    c.fillStyle=warm; c.fillRect(0,0,w,h);
+  }
   var vg=c.createRadialGradient(w/2,h/2,Math.min(w,h)*0.42,w/2,h/2,Math.max(w,h)*0.78);
-  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(2,4,18,0.55)");
+  vg.addColorStop(0,"rgba(0,0,0,0)");
+  vg.addColorStop(1,"rgba(2,4,18,"+(bg>=1?0.62:0.55)+")");
   c.fillStyle=vg; c.fillRect(0,0,w,h);
   return overlayCv;
 }
@@ -4816,6 +5382,8 @@ function draw(t){
     var fake={cam:{x:640+Math.sin(t*0.08)*180,y:520}};
     drawBackdrop(t,fake.cam,dawn);
     drawWorld(t,fake,true);
+    drawFarHorizon(fake.cam,t,dawn);
+    drawForeground(fake.cam,t);
     return;
   }
   if(G.crush.inside&&G.crush.cineT<0){ drawInterior(t); }
@@ -4824,6 +5392,8 @@ function draw(t){
     drawWorld(t,G,false);
     /* moonlight wash + vignette (cached overlay, cheap on low-end phones) */
     ctx.drawImage(nightOverlay(),0,0,W,H);
+    drawFarHorizon(G.cam,t,dawn);
+    drawForeground(G.cam,t);
   }
   if(G.caughtFlash>0){ ctx.fillStyle="rgba(255,40,30,"+(G.caughtFlash*0.45)+")"; ctx.fillRect(0,0,W,H); }
   if(G.crush.explodeT>=0) drawExplosion(t);
@@ -4848,13 +5418,31 @@ function drawWorld(t,state,menu){
       gx0,gy0,gx1-gx0,gy1-gy0);
   }
   if(inView(pond.x,pond.y,260,cam)) drawPondFx(t);
-  /* paddy water shimmer */
-  ctx.strokeStyle="rgba(190,240,255,0.28)"; ctx.lineWidth=2;
-  for(var pw=0;pw<(inView(paddy.x+paddy.w/2,paddy.y+paddy.h/2,320,cam)?Q.pond:0);pw++){
-    var pwy=paddy.y+30+pw*42+Math.sin(t*1.6+pw*2)*3;
+  /* paddy water shimmer (extra moon glints on the new background) */
+  var paddyLines=inView(paddy.x+paddy.w/2,paddy.y+paddy.h/2,320,cam)
+    ?Q.pond+(bgLevel()>=1?3:0):0;
+  ctx.strokeStyle=bgLevel()>=1?"rgba(205,245,255,0.40)":"rgba(190,240,255,0.28)";
+  ctx.lineWidth=2;
+  for(var pw=0;pw<paddyLines;pw++){
+    var pwy=bgLevel()>=1
+      ?paddy.y+24+pw*(142/Math.max(1,paddyLines-1))+Math.sin(t*1.6+pw*2)*3
+      :paddy.y+30+pw*42+Math.sin(t*1.6+pw*2)*3;
     ctx.beginPath();
     ctx.moveTo(paddy.x+26+((t*22+pw*47)%70),pwy);
     ctx.lineTo(paddy.x+86+((t*22+pw*47)%70),pwy); ctx.stroke();
+  }
+  if(bgLevel()>=1){ /* moon path glittering on the paddy water */
+    ctx.fillStyle="rgba(253,246,216,0.30)";
+    for(var pg2=0;pg2<5;pg2++){
+      if(!inView(paddy.x+225,paddy.y+60,260,cam)) break;
+      ellipse(paddy.x+225+Math.sin(t*2.4+pg2*1.8)*10,
+        paddy.y+30+pg2*30,13+Math.sin(t*3.1+pg2)*5,2.2); ctx.fill();
+    }
+  }
+  /* torch light pool washing over the ground around the hero */
+  if(!menu&&G&&bgLevel()>=1&&G.player.torchLit&&G.player.hidden!=="house"){
+    drawGlow(G.player.x,G.player.y+8,192,120,
+      0.30+0.05*Math.sin(t*11)+(G.player.waveT>0?0.14:0));
   }
   /* tall grass hide patches (pre-rendered sprite, gentle sway) */
   grassPatches.forEach(function(g){
@@ -4908,6 +5496,18 @@ function drawWorld(t,state,menu){
     if(inViewRect(tr.x-1.3*tr.r,tr.y-2.35*tr.r,tr.x+1.9*tr.r,tr.y+0.35*tr.r,cam))
       ents.push({y:tr.y,kind:"jungle",ref:tr});
   });
+  if(bgLevel()>=1){ /* background-upgrade scenery, depth-sorted */
+    decoBananaTrees.forEach(function(b){
+      if(inViewRect(b.x-102,b.y-100,b.x+102,b.y+100,cam))
+        ents.push({y:b.y-6,kind:"banana",ref:b});
+    });
+    villageProps.forEach(function(p){
+      if(inViewRect(p.x-110,p.y-145,p.x+110,p.y+22,cam))
+        ents.push({y:p.y,kind:"prop",ref:p});
+    });
+    if(inView(643,322,160,cam)) ents.push({y:330,kind:"clothes",ref:null});
+    if(inView(652,596,100,cam)) ents.push({y:602,kind:"dog",ref:null});
+  }
   if(menu&&SPR.ready){ /* menu backdrop: Doge cast by the fire, elephant calm (no banana — not at a tree) */
     ents.push({y:545,kind:"menuEle",ref:null});
     [[1,452,612],[2,668,618],[3,492,668],[4,632,672],[5,560,700]].forEach(function(m,i){
@@ -4927,6 +5527,9 @@ function drawWorld(t,state,menu){
     else if(en.kind==="banana") drawBananaSpr(en.ref,t);
     else if(en.kind==="tree") drawTreeSpr(en.ref.x,en.ref.y,en.r,en.ref.seed,false,en.ref.type,en.ref,t);
     else if(en.kind==="jungle") drawTreeSpr(en.ref.x,en.ref.y,en.ref.r,en.ref.s,true,"jungle",en.ref,t);
+    else if(en.kind==="prop") drawPropSpr(en.ref);
+    else if(en.kind==="clothes") drawClothesline(t);
+    else if(en.kind==="dog") drawSleepingDog(t);
     else if(en.kind==="menuEle"){
       drawElephant({x:880,y:545,face:-1,walk:t*2,state:"raid",vx:0,vy:0,earFlap:0,
         headShakeT:0,bubble:null,bubbleT:0,dizzyT:0,trumpetT:0,eating:false,
@@ -5015,6 +5618,7 @@ function drawWorld(t,state,menu){
       ctx.fillStyle="#c2185b"; ctx.textAlign="center"; ctx.fillText(p.bubble,bx+tw/2,by+31*pk); ctx.textAlign="left";
     }
   }
+  if(bgLevel()>=1){ drawPondMist(t,cam); drawLeaves(t,cam); }
   /* jungle mist drifting through the trees */
   for(var mi=0;mi<Q.mist;mi++){
     var mix=1360+((t*14+mi*97)%320), miy=110+mi*190+Math.sin(t*0.5+mi*2)*22;
@@ -5113,7 +5717,7 @@ function drawPlayer(t){
   var hand=drawPerson(p.x+(kneeling?Math.sin(t*26)*1.6:0),
     py+(kneeling?26:0),p.face,p.walk,"#1565c0",true,{
     waving:!fighting&&(p.waveT>0||shouting), shouting:shouting, speaking:speaking, skin:0, mood:pmood,
-    moving:fighting?(fpose.kind==="dash"?1:0):(p.moving||0),
+    moving:fighting?(fpose.kind==="dash"?1:0):(p.moving||0), hero:true,
     size:kneeling?72:(fighting?108:94), torchArm:!fighting&&p.waveT<=0&&!shouting,
     armsUp:powerOn&&G.crush.powerAnimT>=0&&!fighting,
     fightKind:fighting?fpose.kind:null,
@@ -6876,9 +7480,9 @@ var loadingDone=false;
    (canvas sharpness, sprites, effects) and saves the choice. */
 var GFX_CHOICES=[
   ["optimize","⚙️ Optimize","auto — lowers graphics only when the phone slows down"],
-  ["high","✨ High","full graphics, best look"],
-  ["medium","🌙 Medium","balanced look and speed"],
-  ["low","🚀 Low","fastest, for slow phones"]
+  ["high","✨ High","full graphics, living village"],
+  ["medium","🌙 Medium","layers + lights, balanced"],
+  ["low","🚀 Low","previous look, fastest"]
 ];
 /* Pause menu is in-game, so its graphics box is Sinhala;
    the start screen graphics stay English (Lakshitha). */
