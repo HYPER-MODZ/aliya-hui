@@ -930,11 +930,19 @@ var BUBBLE_TEXT = {
 
 var canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
 var W=0,H=0,DPR=1;
-/* LANDSCAPE wide view: VIEW scales the world so a sideways phone
-   sees ~1350 world units across (most of the village) instead of
-   a narrow portrait slice. VW/VH = visible world width/height.
+/* LANDSCAPE wide view: BASE_VIEW scales the world so a sideways
+   phone sees ~1350 world units across (most of the village)
+   instead of a narrow portrait slice. The follow camera may zoom
+   out a little from there (CAM_ZOOM <= 1) when the player and the
+   elephant are far apart, so both stay in the clear centre of the
+   screen, clear of the HUD dashboard/buttons. VIEW is the live
+   scale (BASE_VIEW * CAM_ZOOM); VW/VH = visible world width/height.
    Gameplay distances, speeds and balance are untouched. */
-var VIEW=1,VW=0,VH=0,rotatePaused=false;
+var VIEW=1,BASE_VIEW=1,CAM_ZOOM=1,VW=0,VH=0,rotatePaused=false;
+function applyViewScale(){
+  VIEW=BASE_VIEW*CAM_ZOOM;
+  VW=W/VIEW; VH=H/VIEW;
+}
 var IS_FILE = location.protocol==="file:"; /* APK WebView: canvas is heavier than Chrome */
 /* ============================================================
    GRAPHICS SETTING — Low / Medium / High / Optimize
@@ -1022,8 +1030,8 @@ function resize(){
   H = (wrapEl&&wrapEl.clientHeight)||window.innerHeight;
   canvas.width = Math.round(W*DPR); canvas.height = Math.round(H*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  VIEW = Math.max(0.55, Math.min(1, Math.min(W/1340, H/610)));
-  VW = W/VIEW; VH = H/VIEW;
+  BASE_VIEW = Math.max(0.55, Math.min(1, Math.min(W/1340, H/610)));
+  applyViewScale(); /* keep the camera's current zoom across resizes */
   /* Portrait touch phone only: friendly rotate hint, game paused
      behind it. PC/laptop browsers never see it — a wide desktop
      window plays directly, and so does a desktop window resized
@@ -1147,7 +1155,8 @@ function newGame(){
     }),
     oils: oilSpots.filter(function(o){return ADS_LIVE||!o.ad;})
       .map(function(o){return {x:o.x,y:o.y,taken:false,ad:!!o.ad,adArmed:true};}),
-    cam:{x:560,y:540}, shake:0, warned:{dogs:false,trumpet:false,shake:false},
+    cam:{x:560,y:540,zoom:1,ppx:560,ppy:580,pvx:0,pvy:0},
+    shake:0, warned:{dogs:false,trumpet:false,shake:false},
     drumT:0, scoldIdx:0, cd:{torch:0,scold:0,whistle:0}, rallyT:0,
     approachArmed:true, approachCd:0, crowdIdx:0, crowdCd:0,
     bannerT:0, dawn:0, caughtFlash:0, particles:[], peels:[], charges:0, villagerCatches:0, slipCd:8, drumBeatT:0, hintedSide:false,
@@ -2167,7 +2176,8 @@ function startGame(){
     if(document.fullscreenElement&&screen.orientation&&screen.orientation.lock)
       screen.orientation.lock("landscape").catch(function(){});
   }catch(e){}
-  G=newGame();
+  CAM_ZOOM=1; applyViewScale();
+  G=newGame(); snapCamera();
   $("hud").style.visibility=""; $("hud").classList.remove("mission","hideInteract"); $("powerBadge").classList.remove("show");
   $("puzzlePanel").classList.remove("show"); $("saduniBtn").classList.remove("show");
   try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
@@ -2183,7 +2193,7 @@ function toMenu(){
   cancelAds();
   stopAllClips();
   try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
-  G=null;
+  G=null; CAM_ZOOM=1; applyViewScale(); /* menu backdrop at normal view */
   $("hud").style.visibility=""; $("hud").classList.remove("mission","hideInteract"); $("powerBadge").classList.remove("show");
   $("puzzlePanel").classList.remove("show"); $("saduniBtn").classList.remove("show");
   $("hud").classList.remove("on");
@@ -2876,12 +2886,153 @@ function update(dt){
   updateCamera(dt);
   updateHUD();
 }
+/* ============================================================
+   FOLLOW CAMERA (Lakshitha 2026-12-25: "when we are going to
+   side our pov (camera) also need to move, so we can clear see
+   our gameplay — now elephant is covered by our dashboard").
+   The old camera only followed the player and stopped at the
+   world edge, so going to a side left the elephant (or the
+   player) hidden under the left bars dashboard / right buttons.
+   Now the camera frames the player AND the elephant inside the
+   HUD-clear centre of the screen:
+   - safe rect = screen area clear of the bars dashboard (left),
+     action buttons (right), timer + objective pill (top) and
+     distance bar (bottom);
+   - focus = player/elephant midpoint (elephant weight fades out
+     when it is far away, so prep / far-off moments stay on the
+     player and the edge arrow points to the elephant), plus a
+     little lookahead in the direction of movement;
+   - the camera may pan past the world edge (grass/jungle keeps
+     drawing out there) so an elephant at the village edge can
+     still sit clear of the dashboard instead of under it;
+   - if the pair is too wide/tall for the clear area it zooms
+     out a little (never in past the normal view);
+   - deadzone + exponential smoothing + a speed cap: no jitter,
+     and it hurries only when somebody is actually under the HUD.
+   The Saduni interior camera is separate and unchanged.
+   ============================================================ */
+function clampRange(v,lo,hi){ return lo>hi?(lo+hi)/2:clamp(v,lo,hi); }
+function camSafeRect(){
+  var left,right,top,bottom;
+  if(W>=H){ /* landscape: bars left, buttons right, pill top, distance bottom */
+    if(H<=360){ left=172; right=W-226; top=68; bottom=H-54; }
+    else { left=202; right=W-266; top=86; bottom=H-60; }
+    left=Math.min(left,W*0.30); right=Math.max(right,W*0.62);
+    top=Math.min(top,H*0.26); bottom=Math.max(bottom,H*0.70);
+  } else { /* portrait (desktop window): bars top-left, controls bottom */
+    left=Math.min(166,W*0.36); right=W-Math.min(176,W*0.38);
+    top=Math.min(150,H*0.20); bottom=H-Math.min(200,H*0.30);
+  }
+  if(right-left<200){ left=W/2-100; right=W/2+100; }
+  if(bottom-top<170){ top=H/2-85; bottom=H/2+85; }
+  return {left:left,right:right,top:top,bottom:bottom};
+}
+/* world-space box of an actor's body (head to feet) */
+function camActorBox(a,ele){
+  return ele
+    ? {x0:a.x-98,x1:a.x+98,y0:a.y-180,y1:a.y+58,cx:a.x,cy:a.y-61}
+    : {x0:a.x-38,x1:a.x+38,y0:a.y-94,y1:a.y+24,cx:a.x,cy:a.y-35};
+}
+/* camera-centre range that keeps [boxLo,boxHi] inside the safe
+   span [safeLo,safeHi] on screen, at the given view scale */
+function camInterval(boxLo,boxHi,safeLo,safeHi,screenHalf,view){
+  return [boxHi-(safeHi-screenHalf)/view,
+          boxLo-(safeLo-screenHalf)/view];
+}
+function camBoxOutside(b,safe){
+  var x0=W/2+(b.x0-G.cam.x)*VIEW, x1=W/2+(b.x1-G.cam.x)*VIEW;
+  var y0=H/2+(b.y0-G.cam.y)*VIEW, y1=H/2+(b.y1-G.cam.y)*VIEW;
+  return x0<safe.left||x1>safe.right||y0<safe.top||y1>safe.bottom;
+}
+function cameraTarget(){
+  var p=G.player, e=G.elephant, cam=G.cam, safe=camSafeRect();
+  var d=dist(p,e), w=0;
+  if(G.phase==="drive"&&e.state!=="waiting"){
+    w = d<=760 ? 1 : d>=1080 ? 0 : 1-(d-760)/320;
+    if(e.state==="charge"||e.state==="warn") w=Math.max(w,0.85);
+    if(G.over) w*=0.45;
+  }
+  var pb=camActorBox(p,false), eb=camActorBox(e,true);
+  var box = w>0.5
+    ? {x0:Math.min(pb.x0,eb.x0),x1:Math.max(pb.x1,eb.x1),
+       y0:Math.min(pb.y0,eb.y0),y1:Math.max(pb.y1,eb.y1)}
+    : pb;
+  /* zoom out just enough to fit the framed box in the clear area */
+  var needView=Math.min(BASE_VIEW,
+    (safe.right-safe.left)/Math.max(1,box.x1-box.x0),
+    (safe.bottom-safe.top)/Math.max(1,box.y1-box.y0));
+  var zoomT=clamp(needView/BASE_VIEW,0.60,1);
+  var viewT=BASE_VIEW*zoomT, vwT=W/viewT, vhT=H/viewT;
+  /* focus: weighted midpoint + movement lookahead, aimed at the
+     centre of the clear area (not the centre of the screen) */
+  var fx=(pb.cx+w*eb.cx)/(1+w), fy=(pb.cy+w*eb.cy)/(1+w);
+  fx+=clamp(cam.pvx*0.30,-78,78)+w*clamp((e.vx||0)*0.10,-46,46);
+  fy+=clamp(cam.pvy*0.24,-56,56)+w*clamp((e.vy||0)*0.08,-38,38);
+  var desX=fx-((safe.left+safe.right)/2-W/2)/viewT;
+  var desY=fy-((safe.top+safe.bottom)/2-H/2)/viewT;
+  /* prefer staying near the world; the hard safe interval below
+     may still pull the camera past the edge when it must */
+  desX=clampRange(desX,vwT/2-150,WORLD.w-vwT/2+150);
+  desY=clampRange(desY,vhT/2-110,WORLD.h-vhT/2+110);
+  var ix=camInterval(box.x0,box.x1,safe.left,safe.right,W/2,viewT);
+  var iy=camInterval(box.y0,box.y1,safe.top,safe.bottom,H/2,viewT);
+  /* too far apart to frame both even zoomed out: the player stays
+     clear of the HUD for sure, biased toward the elephant */
+  if(ix[0]>ix[1]) ix=camInterval(pb.x0,pb.x1,safe.left,safe.right,W/2,viewT);
+  if(iy[0]>iy[1]) iy=camInterval(pb.y0,pb.y1,safe.top,safe.bottom,H/2,viewT);
+  var tx=clampRange(desX,ix[0],ix[1]);
+  var ty=clampRange(desY,iy[0],iy[1]);
+  tx=clampRange(tx,vwT/2-460,WORLD.w-vwT/2+460);
+  ty=clampRange(ty,vhT/2-430,WORLD.h-vhT/2+430);
+  var urgent=camBoxOutside(pb,safe)||(w>0.5&&camBoxOutside(eb,safe));
+  /* deadzone: already framed clear and near the focus — hold still */
+  if(!urgent&&Math.abs(tx-cam.x)<7&&Math.abs(ty-cam.y)<7&&
+     Math.abs(zoomT-CAM_ZOOM)<0.012)
+    return {x:cam.x,y:cam.y,zoom:CAM_ZOOM,urgent:false};
+  return {x:tx,y:ty,zoom:zoomT,urgent:urgent};
+}
 function updateCamera(dt){
-  var p=G.player;
-  var tx=clamp(p.x,VW/2-40,WORLD.w-VW/2+40), ty=clamp(p.y,VH/2-40,WORLD.h-VH/2+40);
-  if(WORLD.w<VW) tx=WORLD.w/2; if(WORLD.h<VH) ty=WORLD.h/2;
-  G.cam.x+=(tx-G.cam.x)*Math.min(1,dt*5);
-  G.cam.y+=(ty-G.cam.y)*Math.min(1,dt*5);
+  if(!G) return;
+  var cam=G.cam, p=G.player;
+  if(dt>0){ /* smoothed player velocity, for lookahead */
+    var ivx=clamp((p.x-cam.ppx)/dt,-340,340);
+    var ivy=clamp((p.y-cam.ppy)/dt,-340,340);
+    var vk=Math.min(1,dt*7);
+    cam.pvx+=(ivx-cam.pvx)*vk; cam.pvy+=(ivy-cam.pvy)*vk;
+    cam.ppx=p.x; cam.ppy=p.y;
+  }
+  var t=cameraTarget();
+  var dx=t.x-cam.x, dy=t.y-cam.y;
+  if(Math.abs(dx)<0.6&&Math.abs(dy)<0.6&&Math.abs(t.zoom-CAM_ZOOM)<0.002){
+    cam.x=t.x; cam.y=t.y; CAM_ZOOM=t.zoom; cam.zoom=CAM_ZOOM;
+    applyViewScale(); return;
+  }
+  var k=1-Math.exp(-dt*(t.urgent?6.2:3.4));
+  var mx=dx*k, my=dy*k, step=Math.sqrt(mx*mx+my*my), maxStep=980*dt;
+  if(step>maxStep&&step>0){ mx*=maxStep/step; my*=maxStep/step; }
+  cam.x+=mx; cam.y+=my;
+  /* zoom out fast enough to reveal, back in gently */
+  var zk=1-Math.exp(-dt*(t.zoom<CAM_ZOOM?2.6:1.5));
+  CAM_ZOOM+=(t.zoom-CAM_ZOOM)*zk;
+  if(Math.abs(t.zoom-CAM_ZOOM)<0.002) CAM_ZOOM=t.zoom;
+  cam.zoom=CAM_ZOOM;
+  applyViewScale();
+}
+/* jump straight to the framed view (match start, leaving Saduni's
+   house) so nobody starts a moment hidden under the dashboard */
+function snapCamera(){
+  if(!G) return;
+  var cam=G.cam;
+  cam.ppx=G.player.x; cam.ppy=G.player.y; cam.pvx=0; cam.pvy=0;
+  var t=cameraTarget();
+  cam.x=t.x; cam.y=t.y; CAM_ZOOM=t.zoom; cam.zoom=CAM_ZOOM;
+  applyViewScale();
+}
+/* the HUD-clear area in world coordinates (speech bubbles etc.) */
+function safeWorldRect(){
+  var s=camSafeRect();
+  return {x0:G.cam.x+(s.left-W/2)/VIEW, x1:G.cam.x+(s.right-W/2)/VIEW,
+          y0:G.cam.y+(s.top-H/2)/VIEW, y1:G.cam.y+(s.bottom-H/2)/VIEW};
 }
 
 /* ---------------- HUD ---------------- */
@@ -2995,7 +3146,11 @@ function syncButtons(hc){
    Arrows sit on the screen edge, steered clear of bars/buttons. ---- */
 function arrowPos(wx,wy){
   var sx=W/2+(wx-G.cam.x)*VIEW, sy=H/2+(wy-G.cam.y)*VIEW;
-  if(sx>=36&&sx<=W-36&&sy>=36&&sy<=H-36) return null; /* on screen */
+  var safe=camSafeRect();
+  /* clearly visible in the HUD-free centre: no arrow needed.
+     On screen but under the dashboard/buttons still gets one. */
+  if(sx>=safe.left+10&&sx<=safe.right-10&&
+     sy>=safe.top+10&&sy<=safe.bottom-10) return null;
   var x=clamp(sx,58,W-58), y=clamp(sy,100,H-64);
   if(x<205&&y<152) y=152;            /* clear of the bars, top-left */
   if(x>W-245&&y>H-148) y=H-148;      /* clear of the buttons, bottom-right */
@@ -3525,8 +3680,9 @@ function drawElephantPuppet(e,t){
     var bfs=Math.round(19*bk); ctx.font="900 "+bfs+"px system-ui";
     var btw=ctx.measureText(e.bubble).width+28*bk, maxB=Math.min(370*bk,VW-16);
     if(btw>maxB){ bfs=Math.max(12,Math.floor(bfs*maxB/btw)); ctx.font="900 "+bfs+"px system-ui"; btw=ctx.measureText(e.bubble).width+28*bk; }
-    var camX=G?G.cam.x:WORLD.w/2;
-    var bbx=clamp(e.x-btw/2,Math.max(8,camX-VW/2+6),Math.min(WORLD.w-btw-8,camX+VW/2-btw-6)), bby=e.y-242-38*(bk-1)+Math.sin(t*4)*2;
+    var swr=G?safeWorldRect():{x0:8,x1:WORLD.w-8,y0:8};
+    var bbx=clampRange(e.x-btw/2,swr.x0+4,swr.x1-btw-4),
+        bby=Math.max(e.y-242-38*(bk-1)+Math.sin(t*4)*2,swr.y0+4);
     ctx.fillStyle="#fff8e1"; rr(bbx,bby,btw,38*bk,15*bk); ctx.fill();
     ctx.strokeStyle="#f39c12"; ctx.lineWidth=2.5*bk; rr(bbx,bby,btw,38*bk,15*bk); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(e.x-8*bk,bby+36*bk); ctx.lineTo(e.x+10*bk,bby+36*bk); ctx.lineTo(e.x,bby+54*bk); ctx.closePath();
@@ -5385,8 +5541,9 @@ function drawElephantVector(e,t){
     var bfs=Math.round(19*bk); ctx.font="900 "+bfs+"px system-ui";
     var btw=ctx.measureText(e.bubble).width+28*bk, maxB=Math.min(370*bk,VW-16);
     if(btw>maxB){ bfs=Math.max(12,Math.floor(bfs*maxB/btw)); ctx.font="900 "+bfs+"px system-ui"; btw=ctx.measureText(e.bubble).width+28*bk; }
-    var camX=G?G.cam.x:WORLD.w/2;
-    var bbx=clamp(e.x-btw/2,Math.max(8,camX-VW/2+6),Math.min(WORLD.w-btw-8,camX+VW/2-btw-6)), bby=e.y-152-38*(bk-1)+Math.sin(t*4)*2;
+    var swr=G?safeWorldRect():{x0:8,x1:WORLD.w-8,y0:8};
+    var bbx=clampRange(e.x-btw/2,swr.x0+4,swr.x1-btw-4),
+        bby=Math.max(e.y-152-38*(bk-1)+Math.sin(t*4)*2,swr.y0+4);
     ctx.fillStyle="#fff8e1"; rr(bbx,bby,btw,38*bk,15*bk); ctx.fill();
     ctx.strokeStyle="#f39c12"; ctx.lineWidth=2.5*bk; rr(bbx,bby,btw,38*bk,15*bk); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(e.x-8*bk,bby+36*bk); ctx.lineTo(e.x+10*bk,bby+36*bk); ctx.lineTo(e.x,bby+52*bk); ctx.closePath();
@@ -5490,6 +5647,55 @@ function draw(t){
   if(G.crush.cineT>=0) drawCinematic(t);
 }
 
+/* Grass/jungle continuing past the world edge: the follow camera
+   pans beyond the village so the elephant can sit clear of the
+   dashboard, and out there the ground must keep going (dark
+   outskirts + bushes), never empty sky. Drawn only in the bands
+   outside the baked ground; the baked ground covers the rest. */
+var edgeGrad=null;
+function drawGroundEdge(cam){
+  var x0=cam.x-VW/2-24, x1=cam.x+VW/2+24;
+  var y0=cam.y-VH/2-24, y1=cam.y+VH/2+24;
+  if(x0>=-86&&x1<=WORLD.w+86&&y1<=WORLD.h+86) return;
+  if(!edgeGrad){
+    edgeGrad=ctx.createLinearGradient(-460,0,WORLD.w+460,0);
+    edgeGrad.addColorStop(0,"#163a24");
+    edgeGrad.addColorStop(0.45,"#1a4028");
+    edgeGrad.addColorStop(0.75,"#143620");
+    edgeGrad.addColorStop(1,"#0a2618");
+  }
+  var fillTop=Math.max(y0,-8); /* above this: night sky + hills */
+  ctx.fillStyle=edgeGrad;
+  ctx.fillRect(x0,fillTop,x1-x0,y1-fillTop);
+  /* deterministic speckle + bushes in the outskirts bands */
+  var cell=Q.ffStep>=3?64:50;
+  var gx0=Math.floor(x0/cell), gx1=Math.ceil(x1/cell);
+  var gy0=Math.floor(fillTop/cell), gy1=Math.ceil(y1/cell);
+  ctx.fillStyle="rgba(70,150,88,0.38)";
+  ctx.beginPath();
+  for(var gy=gy0;gy<=gy1;gy++) for(var gx=gx0;gx<=gx1;gx++){
+    var cx=gx*cell, cy=gy*cell;
+    if(cx>-110&&cx<WORLD.w+110&&cy>-110&&cy<WORLD.h+110) continue;
+    var h1=Math.abs(Math.sin(gx*127.1+gy*311.7)*43758.5453)%1;
+    var h2=Math.abs(Math.sin(gx*269.5+gy*183.3)*28001.8384)%1;
+    ctx.rect(cx+h1*cell*0.8,cy+h2*cell*0.8,3,4.5);
+    ctx.rect(cx+h2*cell*0.8,cy+h1*cell*0.8,2.4,3.6);
+  }
+  ctx.fill();
+  ctx.fillStyle="rgba(13,46,29,0.9)";
+  ctx.beginPath();
+  for(var by=gy0;by<=gy1;by++) for(var bx=gx0;bx<=gx1;bx++){
+    var px=bx*cell, py=by*cell;
+    if(px>-110&&px<WORLD.w+110&&py>-110&&py<WORLD.h+110) continue;
+    var bh=Math.abs(Math.sin(bx*74.7+by*157.3)*24634.6345)%1;
+    if(bh>0.16) continue;
+    var br=26+bh*90;
+    ctx.moveTo(px+br,py);
+    ctx.ellipse(px,py,br,br*0.58,0,0,Math.PI*2);
+  }
+  ctx.fill();
+}
+
 function drawWorld(t,state,menu){
   var cam=state.cam;
   var shx=0,shy=0;
@@ -5498,6 +5704,7 @@ function drawWorld(t,state,menu){
   ctx.translate(W/2-cam.x*VIEW+shx,H/2-cam.y*VIEW+shy);
   ctx.scale(VIEW,VIEW);
 
+  drawGroundEdge(cam);
   /* pre-rendered realistic ground: grass, roads, pond, paddy, yards */
   buildGround();
   var gx0=Math.max(-90,cam.x-VW/2-30), gy0=Math.max(-90,cam.y-VH/2-30);
@@ -5700,7 +5907,9 @@ function drawWorld(t,state,menu){
       var pk=1/Math.max(VIEW,0.6); /* readable in wide view */
       ctx.font="900 "+Math.round(23*pk)+"px system-ui";
       var tw=ctx.measureText(p.bubble).width+36*pk;
-      var bx=clamp(p.x-tw/2,Math.max(10,G.cam.x-VW/2+6),Math.min(WORLD.w-tw-10,G.cam.x+VW/2-tw-6)), by=p.y-186-46*(pk-1);
+      var psw=safeWorldRect();
+      var bx=clampRange(p.x-tw/2,psw.x0+4,psw.x1-tw-4),
+          by=Math.max(p.y-186-46*(pk-1),psw.y0+4);
       ctx.fillStyle="#ffffff"; rr(bx,by,tw,46*pk,16*pk); ctx.fill();
       ctx.strokeStyle="#d81b60"; ctx.lineWidth=3*pk; rr(bx,by,tw,46*pk,16*pk); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(p.x-9*pk,by+44*pk); ctx.lineTo(p.x+11*pk,by+44*pk); ctx.lineTo(p.x,by+64*pk); ctx.closePath();
@@ -6057,7 +6266,7 @@ function exitCrushHouse(){
   c.inside=false; G.particles=[]; stopKiss();
   $("puzzlePanel").classList.remove("show");
   p.x=crushHouse.door.x; p.y=crushHouse.door.y+36; p.hidden=null;
-  G.cam.x=p.x; G.cam.y=p.y;
+  snapCamera();
   if(c.revealed&&!c.powerDone&&!c.powerUsed&&c.powerAnimT<0&&c.powerT<=0){
     c.powerAnimT=0; /* knees -> deep voice -> 20s power */
   } else {
@@ -6303,7 +6512,7 @@ function updateExplosion(dt){
     var p=G.player;
     p.x=crushHouse.door.x; p.y=crushHouse.door.y+64;
     p.dizzy=1.6; p.invuln=3; p.hidden=null;
-    G.cam.x=p.x; G.cam.y=p.y;
+    snapCamera();
     puff(p.x,p.y-40,9,"💨",120); puff(p.x,p.y-70,5,"⭐",90);
     banner("💥 ඩෝං! -2 ❤️ රහස හෙළි කිරීම අසාර්ථකයි!","#ff6b5e",3.8);
     sndThud(); updateObjective(); updateHUD();
@@ -7330,14 +7539,8 @@ function updateFight(dt){
     if(Math.random()<dt*20)
       puff(p.x+(Math.random()-0.5)*30,p.y-44-c.fightLift,1,"✨",40);
   }
-  /* normal gameplay camera, framing the two fighters */
-  var tx=clamp((p.x+e.x)/2,VW/2-40,WORLD.w-VW/2+40);
-  var ty=clamp((p.y+e.y)/2-78,VH/2-40,WORLD.h-VH/2+40);
-  if(WORLD.w<VW) tx=WORLD.w/2;
-  if(WORLD.h<VH) ty=WORLD.h/2;
-  var k=Math.min(1,dt*5);
-  G.cam.x+=(tx-G.cam.x)*k;
-  G.cam.y+=(ty-G.cam.y)*k;
+  /* normal gameplay camera, framing the two fighters clear of the HUD */
+  updateCamera(dt);
   updateHUD();
   if(t>=dur) endFight();
 }
@@ -7832,7 +8035,8 @@ $("soundBtn").addEventListener("click",function(){ audio(); setMuted(!muted); if
 /* Small test hook (used for automated verification; harmless in play) */
 window.__aliya={
   start:startGame, requestStart:requestStartGame, toggleFullscreen:toggleFullscreen,
-  view:function(){ return {W:W,H:H,VIEW:VIEW,VW:Math.round(VW),VH:Math.round(VH),
+  view:function(){ return {W:W,H:H,VIEW:VIEW,baseView:BASE_VIEW,camZoom:CAM_ZOOM,
+    VW:Math.round(VW),VH:Math.round(VH),safe:camSafeRect(),
     pseudoFs:pseudoFs,fullscreen:!!fsElement(),
     fsToastShown:document.getElementById("fsToast").classList.contains("show"),
     fsToastText:document.getElementById("fsToast").textContent,
@@ -7850,6 +8054,17 @@ window.__aliya={
     ads:{live:ADS_LIVE,heartUsed:G.adHeartUsed,timeUsed:G.adTimeUsed,busy:adState.busy,offerKind:adState.offerKind,
       oils:G.oils.map(function(o){return {x:o.x,y:o.y,ad:!!o.ad,taken:o.taken};})},
     eleX:Math.round(G.elephant.x),eleY:Math.round(G.elephant.y),playerX:Math.round(G.player.x),playerY:Math.round(G.player.y),
+    cam:(function(){ var s=camSafeRect();
+      function scr(b){ return {x0:Math.round(W/2+(b.x0-G.cam.x)*VIEW),
+        x1:Math.round(W/2+(b.x1-G.cam.x)*VIEW),
+        y0:Math.round(H/2+(b.y0-G.cam.y)*VIEW),
+        y1:Math.round(H/2+(b.y1-G.cam.y)*VIEW)}; }
+      return {x:Math.round(G.cam.x),y:Math.round(G.cam.y),
+        zoom:Math.round(CAM_ZOOM*1000)/1000,view:Math.round(VIEW*1000)/1000,
+        safe:{left:Math.round(s.left),right:Math.round(s.right),
+              top:Math.round(s.top),bottom:Math.round(s.bottom)},
+        eleBox:scr(camActorBox(G.elephant,true)),
+        playerBox:scr(camActorBox(G.player,false))}; })(),
     eleMood:eleMood(G.elephant),eating:G.elephant.eating,bananaHeld:G.elephant.bananaHeld,
     atBanana:G.elephant.atBanana,eatT:G.elephant.eatT,nudgeT:G.elephant.nudgeT,
     pressure:G.elephant.pressure,pressureNeed:G.elephant.pressureNeed,
