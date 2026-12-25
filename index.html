@@ -685,7 +685,7 @@ if(location.protocol==="http:"||location.protocol==="https:"){
         <b>📣 Scold:</b> BIG fear — this is how you win! Every scold shakes it, and after 2–3 scolds it walks to a different place (not every scold!): Fear under 70 it pushes INTO the village, Fear 70+ it retreats to the forest! But anger goes up, and at 100 it charges at people!<br>
         <b>🔥 Torch Wave:</b> push it back with fire! It flinches, trunk up, and steps back — wave again to herd it step by step. Only small fear, so the torch alone cannot win. If it is eating, it shuffles away still munching! Uses oil.<br>
         <span id="adHowLine"><b>📺 Ad oil cans:</b> 1 oil can is free. Cans with a 📺 AD badge ask first — watch an ad, get torch oil +45. Extra heart / extra time ads can also save a match!</span><br>
-        <b>🏚️ Protect:</b> houses are solid — nobody walks through walls! But when it is ANGRY and charges, it smashes houses and trees down. Scold it away before they fall! A destroyed house cannot hide you.<br>
+        <b>🏚️ Protect:</b> houses, the well and the කඩේ shop are solid — nobody walks through them! But when it is ANGRY and charges, it smashes houses and trees down (the well and shop still stop it!). Scold it away before they fall! A destroyed house cannot hide you.<br>
         <b>🎵 Whistle:</b> wake villagers near houses, call them to you<br>
         <b>💗 Crush's house:</b> Saduni's pink heart house is LOCKED 🔒 — you can't enter, and whistle brings nobody out. But if the elephant breaks it, look for the big <b>!</b> and go inside with your torch… explore, eat in the kitchen, and find a way into her locked room! 💔<br>
         <b>💡 Trick:</b> scold from the <b>side</b> of the elephant, so when it charges at people it doesn't run back into the village!<br>
@@ -1516,14 +1516,20 @@ function damageHouse(h,amt){
   } else sndCrash(false);
 }
 
-/* ---------------- Solid houses & tree trunks ----------------
-   Nobody walks through a house or a tree trunk: the player,
-   villagers, elders and a calm elephant slide around walls and
-   trunks (the player enters a house only through the door, to
-   hide). The one exception is an ANGRY charge: then the elephant
-   smashes through houses and trees instead of being stopped
-   (destruction collisions in update()). Destroyed houses
-   (rubble) and fallen trees are no longer solid. */
+/* ---------------- Solid houses, trunks, well & කඩේ ----------------
+   Nobody walks through a house, a tree trunk, the village well
+   or the කඩේ shop: the player, villagers, elders and a calm
+   elephant slide around them (the player enters a house only
+   through the door, to hide). The one exception is an ANGRY
+   charge: then the elephant smashes through houses and trees
+   instead of being stopped (destruction collisions in update())
+   — but the well and the shop stay solid even mid-charge, so it
+   slides along them and can never crash through (Lakshitha
+   2026-12-25). Destroyed houses (rubble) and fallen trees are
+   no longer solid. The well/shop are background-upgrade props,
+   drawn only while bgLevel()>=1 (Medium / High / upper Optimize
+   tiers), so they are solid only while visible — Low keeps the
+   previous background and its old open paths. */
 function housePad(kind){ return kind==="elephant"?{x:32,top:20,bot:20}:{x:13,top:9,bot:9}; }
 function treeRadius(kind){ return kind==="elephant"?46:20; }
 function forEachSolidTree(fn){
@@ -1531,27 +1537,41 @@ function forEachSolidTree(fn){
     list.forEach(function(tr){ if(!tr.fallen&&tr.hp>0) fn(tr); });
   });
 }
+function forEachSolidProp(fn){ /* well + කඩේ ground footprints (villageProps) */
+  if(typeof villageProps==="undefined"||bgLevel()<1) return;
+  villageProps.forEach(function(p){ if(p.solid) fn(p.solid); });
+}
+function pushOutRect(ent,r,pad){
+  var x0=r.x-pad.x,x1=r.x+r.w+pad.x,y0=r.y-pad.top,y1=r.y+r.h+pad.bot;
+  if(ent.x>x0&&ent.x<x1&&ent.y>y0&&ent.y<y1){
+    var dl=ent.x-x0,dr=x1-ent.x,dtp=ent.y-y0,db=y1-ent.y;
+    var m=Math.min(dl,dr,dtp,db); /* push out the nearest wall: slide along it */
+    if(m===db)ent.y=y1; else if(m===dtp)ent.y=y0;
+    else if(m===dl)ent.x=x0; else ent.x=x1;
+  }
+}
 function resolveCollisions(ent,kind){
   var pad=housePad(kind);
   houses.forEach(function(h){
-    if(h.dmg>=100) return; /* rubble: walk over it */
-    var x0=h.x-pad.x,x1=h.x+h.w+pad.x,y0=h.y-pad.top,y1=h.y+h.h+pad.bot;
-    if(ent.x>x0&&ent.x<x1&&ent.y>y0&&ent.y<y1){
-      var dl=ent.x-x0,dr=x1-ent.x,dtp=ent.y-y0,db=y1-ent.y;
-      var m=Math.min(dl,dr,dtp,db); /* push out the nearest wall: slide along it */
-      if(m===db)ent.y=y1; else if(m===dtp)ent.y=y0;
-      else if(m===dl)ent.x=x0; else ent.x=x1;
-    }
+    if(h.dmg<100) pushOutRect(ent,h,pad); /* rubble: walk over it */
   });
+  forEachSolidProp(function(r){ pushOutRect(ent,r,pad); });
   var r=treeRadius(kind);
   forEachSolidTree(function(tr){
     var dx=ent.x-tr.x,dy=ent.y-tr.y,d=Math.sqrt(dx*dx+dy*dy);
     if(d<r){ if(d<0.01){dx=1;dy=0;d=1;} ent.x=tr.x+dx/d*r; ent.y=tr.y+dy/d*r; }
   });
 }
+/* Well + කඩේ only: a charging elephant smashes houses/trees, but
+   these two never break and never let it through. */
+function resolvePropCollisions(ent,kind){
+  var pad=housePad(kind);
+  forEachSolidProp(function(r){ pushOutRect(ent,r,pad); });
+}
 /* Steering: if the way ahead is blocked by a wall/trunk, bend the
    heading along it (toward the target side) so walkers go AROUND
-   houses instead of pushing into a wall forever. */
+   houses, the well and the shop instead of pushing into a wall
+   forever. */
 function steerDir(ent,dx,dy,kind,tx,ty){
   var l=Math.sqrt(dx*dx+dy*dy); if(l<0.01) return [0,0];
   dx/=l; dy/=l;
@@ -1564,14 +1584,16 @@ function steerDir(ent,dx,dy,kind,tx,ty){
   var samples=[0.35,0.65,1].map(function(f){
     return {x:ent.x+dx*look*f,y:ent.y+dy*look*f}; });
   var pad=housePad(kind), tangent=null;
-  for(var i=0;i<houses.length&&!tangent;i++){
-    var h=houses[i]; if(h.dmg>=100) continue;
-    var x0=h.x-pad.x,x1=h.x+h.w+pad.x,y0=h.y-pad.top,y1=h.y+h.h+pad.bot;
+  function probeRect(r){
+    if(tangent) return;
+    var x0=r.x-pad.x,x1=r.x+r.w+pad.x,y0=r.y-pad.top,y1=r.y+r.h+pad.bot;
     if(samples.some(function(pt){return pt.x>x0&&pt.x<x1&&pt.y>y0&&pt.y<y1;})){
-      if(ent.y<=y0||ent.y>=y1) tangent=[(tx>=h.x+h.w/2?1:-1),0];
-      else tangent=[0,(ty>=h.y+h.h/2?1:-1)];
+      if(ent.y<=y0||ent.y>=y1) tangent=[(tx>=r.x+r.w/2?1:-1),0];
+      else tangent=[0,(ty>=r.y+r.h/2?1:-1)];
     }
   }
+  houses.forEach(function(h){ if(h.dmg<100) probeRect(h); });
+  forEachSolidProp(probeRect);
   if(!tangent){
     var r=treeRadius(kind);
     forEachSolidTree(function(tr){
@@ -2336,12 +2358,13 @@ function moveToward(ent,tx,ty,speed,dt){
   var dx=tx-ent.x, dy=ty-ent.y, d=Math.sqrt(dx*dx+dy*dy);
   if(d<4){ ent.vx=0; ent.vy=0; return d; }
   var isEle=!!(G&&ent===G.elephant);
-  var smashing=isEle&&ent.state==="charge"; /* angry: through, not around */
+  var smashing=isEle&&ent.state==="charge"; /* angry: through houses/trees, not around */
   var dir=smashing?[dx/d,dy/d]
     :steerDir(ent,dx,dy,isEle?"elephant":"person",tx,ty);
   ent.vx=dir[0]*speed; ent.vy=dir[1]*speed;
   ent.x+=ent.vx*dt; ent.y+=ent.vy*dt;
   if(!smashing) resolveCollisions(ent,isEle?"elephant":"person");
+  else resolvePropCollisions(ent,"elephant"); /* well + කඩේ stay solid even in a charge */
   if(Math.abs(dir[0])>0.12) ent.face=dir[0]>0?1:-1;
   ent.walk+=dt*speed*0.055;
   return d;
@@ -2846,9 +2869,11 @@ function update(dt){
     /* ---- angry destruction: ONLY a max-anger charge smashes ----
        A calm elephant is stopped by walls/trunks and walks around
        them (resolveCollisions / steerDir). Charging, it crashes
-       straight through: trees fall, houses take visible damage
-       stages (cracks -> breaking -> rubble) with debris, dust
-       and crash sounds, feeding DAMAGE. */
+       straight through houses/trees: trees fall, houses take
+       visible damage stages (cracks -> breaking -> rubble) with
+       debris, dust and crash sounds, feeding DAMAGE. The well
+       and the කඩේ shop never break: moveToward keeps resolving
+       them mid-charge, so it slides along them instead. */
     if(e.state==="charge"){
       bananaTrees.concat(decorTrees,climbTrees).forEach(function(tr){
         if(tr.fallen||tr.hp<=0||tr.hitCd>0) return;
@@ -4085,8 +4110,10 @@ function drawGrassSpr(g,t){
    BACKGROUND UPGRADE — the mix of all four concept feelings
    (Lakshitha, 2026-12-24): (1) depth/parallax layers,
    (2) living village, (3) torch lighting, (4) Sri Lankan
-   detail + weather. Pure decoration: no gameplay, collision,
-   balance, sound or UI change. Everything new is gated by
+   detail + weather. Decoration only, except the well and the
+   කඩේ shop, which Lakshitha made solid on 2026-12-25 (people
+   and elephant cannot walk through them; see villageProps).
+   No balance, sound or UI change. Everything new is gated by
    bgLevel() from the graphics profile — High 2 = everything,
    Medium 1 = layers + lights + props with fewer particles,
    Low 0 = the previous background exactly (his redo path if
@@ -4106,11 +4133,16 @@ var decoBananaTrees=[];
 });
 
 /* Sri Lankan village props: well, bullock cart, small shop.
-   Baked once per graphics bake scale, depth-sorted by base y. */
+   Baked once per graphics bake scale, depth-sorted by base y.
+   The well and the කඩේ shop are SOLID (Lakshitha 2026-12-25):
+   `solid` is the ground footprint (stone ring + posts / shop
+   body + crates + sacks) that people and the elephant cannot
+   walk through — see resolveCollisions / steerDir. The cart
+   stays decoration only. */
 var villageProps=[
-  {kind:"well",x:465,y:652},
+  {kind:"well",x:465,y:652,solid:{x:411,y:628,w:108,h:32}},
   {kind:"cart",x:190,y:658},
-  {kind:"shop",x:760,y:468}
+  {kind:"shop",x:760,y:468,solid:{x:666,y:370,w:194,h:100}}
 ];
 function paintProp(kind){
   if(kind==="well"){
@@ -8158,7 +8190,7 @@ window.__aliya={
   raidHouse:function(i){ if(G){G.elephant.state="raid";G.elephant.target={x:houses[i].door.x,y:houses[i].door.y+40,kind:"house",ref:houses[i]};} },
   raidBanana:function(i){ if(G){G.elephant.state="raid";G.elephant.target={x:bananaTrees[i].x-58,y:bananaTrees[i].y+36,kind:"banana",ref:bananaTrees[i]};} },
   giveOil:function(){ if(G){G.player.oil=100;G.player.torchLit=true;} },
-  houses:houses,bananaTrees:bananaTrees,decorTrees:decorTrees,climbTrees:climbTrees,
+  houses:houses,bananaTrees:bananaTrees,decorTrees:decorTrees,climbTrees:climbTrees,villageProps:villageProps,
   resolve:function(x,y,kind){ var o={x:x,y:y}; resolveCollisions(o,kind||"person"); return o; },
   damageHouseAt:function(i,amt){ if(G) damageHouse(houses[i],amt); },
   crushHouse:crushHouse,
