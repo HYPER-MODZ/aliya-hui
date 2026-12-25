@@ -2619,7 +2619,7 @@ function update(dt){
     if(!e.entered&&e.x<GATE_X-20){ e.entered=true; G.damage=clamp(G.damage+3,0,100); banner("🚧 වැට කැඩුවා!","#ff9a3d"); puff(GATE_X,GATE_Y,7,"🪵",110); sndThud(); }
     if(e.entered&&e.x>GATE_X+45&&e.state!=="charge"&&e.state!=="warn"&&e.stepT<=0){
       if(G.fear>=35){
-        endGame(true,"අලියා කැලේට ආපහු යනවා! 🌳 ගම බේරුණා, කෙසෙල් ගොඩක් බේරුණා, කාටවත් හානියක් නෑ. හොඳට බැන්නා, වීරයා!");
+        endGame(true,"අලියා කැලේට ආපහු ගියා! ඔයාගේ බැනීම තමයි ගම බේරුවේ. හොඳට බැන්නා, වීරයා!");
         updateHUD(); updateCamera(dt); return;
       }
       /* Pushed to the gate but not scared enough (torch herding):
